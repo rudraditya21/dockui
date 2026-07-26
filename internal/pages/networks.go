@@ -26,27 +26,20 @@ func (Networks) Render(width, height int, snapshot docker.Snapshot, state State)
 
 	b.WriteString(section("Networks", width))
 	b.WriteString(fmt.Sprintf("Total Networks: %d\n\n", len(snapshot.Networks)))
-	b.WriteString(
-		fmt.Sprintf(
-			"%s %s %s\n",
-			fit("NAME", nameWidth),
-			fit("DRIVER", driverWidth),
-			fit("SCOPE", scopeWidth),
-		),
-	)
-	b.WriteString(strings.Repeat("-", minInt(width-2, nameWidth+driverWidth+scopeWidth+2)))
-	b.WriteString("\n")
-
-	for _, network := range snapshot.Networks {
-		b.WriteString(
-			fmt.Sprintf(
-				"%s %s %s\n",
-				fit(network.Name, nameWidth),
-				fit(network.Driver, driverWidth),
-				fit(network.Scope, scopeWidth),
-			),
-		)
+	headers := []string{
+		fit("NAME", nameWidth),
+		fit("DRIVER", driverWidth),
+		fit("SCOPE", scopeWidth),
 	}
+	rows := make([][]string, 0, len(snapshot.Networks))
+	for _, network := range snapshot.Networks {
+		rows = append(rows, []string{
+			fit(network.Name, nameWidth),
+			fit(network.Driver, driverWidth),
+			fit(network.Scope, scopeWidth),
+		})
+	}
+	writeTable(&b, width, headers, rows)
 
 	return b.String()
 }

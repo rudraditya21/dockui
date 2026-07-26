@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
@@ -64,12 +63,7 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 		fit("CREATED", createdWidth),
 		fit("SIZE", sizeWidth),
 	}
-	headerLine := strings.Join(headerCells, " | ")
-	b.WriteString(clipLine(headerLine, innerWidth))
-	b.WriteString("\n")
-	b.WriteString(strings.Repeat("-", minInt(innerWidth, len([]rune(headerLine)))))
-	b.WriteString("\n")
-
+	rows := make([][]string, 0, listEnd-listStart)
 	if listStart > 0 {
 		b.WriteString("... more above ...\n")
 	}
@@ -81,17 +75,16 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 			pointer = "> "
 		}
 
-		rowCells := []string{
+		rows = append(rows, []string{
 			fit(pointer, 2),
 			fit(volume.Name, nameWidth),
 			fit(volume.Driver, driverWidth),
 			fit(volume.Scope, scopeWidth),
 			fit(fallbackText(volume.CreatedAt, "-"), createdWidth),
 			fit(fallbackText(volume.Size, "-"), sizeWidth),
-		}
-		b.WriteString(clipLine(strings.Join(rowCells, " | "), innerWidth))
-		b.WriteString("\n")
+		})
 	}
+	writeTable(&b, innerWidth, headerCells, rows)
 
 	if listEnd < len(snapshot.Volumes) {
 		b.WriteString("... more below ...\n")
@@ -104,35 +97,10 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 	}
 
 	topBlock := trimBlock(b.String(), maxInt(1, (height*3)/4))
-	bottom := renderVolumeBottomArea(innerWidth, height, volumeError, state.Volumes.LastError)
+	bottom := renderBottomErrorArea(innerWidth, height, "Volume Error", state.Volumes.LastError, volumeError)
 	if bottom == "" {
 		return trimBlock(topBlock, height)
 	}
 
 	return trimBlock(topBlock+"\n"+bottom, height)
-}
-
-func renderVolumeBottomArea(width, height int, volumeError, actionError string) string {
-	message := strings.TrimSpace(actionError)
-	if message == "" {
-		message = strings.TrimSpace(volumeError)
-	}
-	if message == "" {
-		return ""
-	}
-
-	availableLines := maxInt(3, height-(height*3)/4)
-	errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Bold(true)
-	textStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#FCA5A5"))
-
-	lines := []string{
-		errorStyle.Render("Volume Error"),
-		errorStyle.Render(strings.Repeat("-", minInt(width, 24))),
-	}
-
-	for _, line := range strings.Split(strings.TrimSpace(message), "\n") {
-		lines = append(lines, textStyle.Render(clipLine(line, width)))
-	}
-
-	return trimBlock(strings.Join(lines, "\n"), availableLines)
 }

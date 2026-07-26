@@ -26,27 +26,20 @@ func (Images) Render(width, height int, snapshot docker.Snapshot, state State) s
 
 	b.WriteString(section("Images", width))
 	b.WriteString(fmt.Sprintf("Total Images: %d\n\n", len(snapshot.Images)))
-	b.WriteString(
-		fmt.Sprintf(
-			"%s %s %s\n",
-			fit("REPOSITORY", repoWidth),
-			fit("TAG", tagWidth),
-			fit("SIZE", sizeWidth),
-		),
-	)
-	b.WriteString(strings.Repeat("-", minInt(width-2, repoWidth+tagWidth+sizeWidth+2)))
-	b.WriteString("\n")
-
-	for _, image := range snapshot.Images {
-		b.WriteString(
-			fmt.Sprintf(
-				"%s %s %s\n",
-				fit(image.Repository, repoWidth),
-				fit(image.Tag, tagWidth),
-				fit(image.Size, sizeWidth),
-			),
-		)
+	headers := []string{
+		fit("REPOSITORY", repoWidth),
+		fit("TAG", tagWidth),
+		fit("SIZE", sizeWidth),
 	}
+	rows := make([][]string, 0, len(snapshot.Images))
+	for _, image := range snapshot.Images {
+		rows = append(rows, []string{
+			fit(image.Repository, repoWidth),
+			fit(image.Tag, tagWidth),
+			fit(image.Size, sizeWidth),
+		})
+	}
+	writeTable(&b, width, headers, rows)
 
 	return b.String()
 }

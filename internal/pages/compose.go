@@ -26,27 +26,20 @@ func (Compose) Render(width, height int, snapshot docker.Snapshot, state State) 
 
 	b.WriteString(section("Docker Compose", width))
 	b.WriteString(fmt.Sprintf("Total Projects: %d\n\n", len(snapshot.Projects)))
-	b.WriteString(
-		fmt.Sprintf(
-			"%s %s %s\n",
-			fit("NAME", nameWidth),
-			fit("STATUS", statusWidth),
-			fit("CONFIG FILES", configWidth),
-		),
-	)
-	b.WriteString(strings.Repeat("-", minInt(width-2, nameWidth+statusWidth+configWidth+2)))
-	b.WriteString("\n")
-
-	for _, project := range snapshot.Projects {
-		b.WriteString(
-			fmt.Sprintf(
-				"%s %s %s\n",
-				fit(project.Name, nameWidth),
-				fit(project.Status, statusWidth),
-				fit(project.ConfigFiles, configWidth),
-			),
-		)
+	headers := []string{
+		fit("NAME", nameWidth),
+		fit("STATUS", statusWidth),
+		fit("CONFIG FILES", configWidth),
 	}
+	rows := make([][]string, 0, len(snapshot.Projects))
+	for _, project := range snapshot.Projects {
+		rows = append(rows, []string{
+			fit(project.Name, nameWidth),
+			fit(project.Status, statusWidth),
+			fit(project.ConfigFiles, configWidth),
+		})
+	}
+	writeTable(&b, width, headers, rows)
 
 	return b.String()
 }

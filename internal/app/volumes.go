@@ -1,8 +1,6 @@
 package app
 
 import (
-	"fmt"
-
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
@@ -19,8 +17,8 @@ func (m *Model) handleVolumesKey(key string) tea.Cmd {
 			return nil
 		}
 		m.Pages.Volumes.PendingRemove = true
-		m.Pages.Volumes.LastAction = ""
-		m.Pages.Volumes.LastError = ""
+		m.clearVolumeFeedback()
+		m.Pages.Volumes.PendingRemove = true
 	case "y":
 		if !m.Pages.Volumes.PendingRemove {
 			return nil
@@ -28,9 +26,7 @@ func (m *Model) handleVolumesKey(key string) tea.Cmd {
 		m.Pages.Volumes.PendingRemove = false
 		return m.runVolumeAction(docker.RemoveVolumeAction)
 	case "esc":
-		m.Pages.Volumes.PendingRemove = false
-		m.Pages.Volumes.LastAction = ""
-		m.Pages.Volumes.LastError = ""
+		m.clearVolumeFeedback()
 	}
 
 	return nil
@@ -38,20 +34,7 @@ func (m *Model) handleVolumesKey(key string) tea.Cmd {
 
 func (m *Model) moveVolumeSelection(delta int) {
 	count := len(m.Snapshot.Volumes)
-	if count == 0 {
-		m.Pages.Volumes.Selected = 0
-		return
-	}
-
-	next := m.Pages.Volumes.Selected + delta
-	if next < 0 {
-		next = 0
-	}
-	if next >= count {
-		next = count - 1
-	}
-
-	m.Pages.Volumes.Selected = next
+	m.Pages.Volumes.Selected = moveSelection(m.Pages.Volumes.Selected, count, delta)
 	m.Pages.Volumes.PendingRemove = false
 }
 
@@ -62,8 +45,7 @@ func (m *Model) runVolumeAction(action docker.VolumeAction) tea.Cmd {
 
 	volume := m.selectedVolume()
 	if volume == nil {
-		m.Pages.Volumes.LastError = "no volume selected"
-		m.Pages.Volumes.LastAction = ""
+		m.setVolumeActionError("no volume selected")
 		return nil
 	}
 
@@ -87,17 +69,10 @@ func (m *Model) selectedVolume() *docker.Volume {
 
 func (m *Model) clampVolumeState() {
 	count := len(m.Snapshot.Volumes)
+	m.Pages.Volumes.Selected = clampSelection(m.Pages.Volumes.Selected, count)
 	if count == 0 {
-		m.Pages.Volumes.Selected = 0
 		m.Pages.Volumes.PendingRemove = false
 		return
-	}
-
-	if m.Pages.Volumes.Selected >= count {
-		m.Pages.Volumes.Selected = count - 1
-	}
-	if m.Pages.Volumes.Selected < 0 {
-		m.Pages.Volumes.Selected = 0
 	}
 }
 
@@ -105,12 +80,11 @@ func (m *Model) applyVolumeAction(msg docker.VolumeActionMsg) tea.Cmd {
 	m.Pages.Volumes.Busy = false
 
 	if msg.Err != "" {
-		m.Pages.Volumes.LastError = msg.Err
-		m.Pages.Volumes.LastAction = ""
+		m.setVolumeActionError(msg.Err)
 		return nil
 	}
 
 	m.Pages.Volumes.LastError = ""
-	m.Pages.Volumes.LastAction = fmt.Sprintf("%s %s", msg.Action, msg.Volume)
+	m.Pages.Volumes.LastAction = string(msg.Action) + " " + msg.Volume
 	return docker.Fetch(m.Docker)
 }

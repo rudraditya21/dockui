@@ -1,12 +1,9 @@
 package app
 
 import (
-	"fmt"
-
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
-	"github.com/rudraditya21/dockui/internal/pages"
 )
 
 func (m *Model) handleContainersKey(key string) tea.Cmd {
@@ -21,10 +18,7 @@ func (m *Model) handleContainersKey(key string) tea.Cmd {
 		case "l":
 			return m.runContainerAction(docker.LogsContainerAction)
 		case "esc":
-			m.Pages.Containers.LogsOpen = false
-			m.Pages.Containers.LogsOutput = ""
-			m.Pages.Containers.LogsContainer = ""
-			m.Pages.Containers.LogScroll = 0
+			m.clearContainerLogs()
 		}
 
 		return nil
@@ -56,21 +50,13 @@ func (m *Model) handleContainersKey(key string) tea.Cmd {
 		return m.runContainerAction(docker.RemoveContainerAction)
 	case "l":
 		if m.Pages.Containers.LogsOpen {
-			m.Pages.Containers.LogsOpen = false
-			m.Pages.Containers.LogsOutput = ""
-			m.Pages.Containers.LogsContainer = ""
-			m.Pages.Containers.LogScroll = 0
+			m.clearContainerLogs()
 			return nil
 		}
 		return m.runContainerAction(docker.LogsContainerAction)
 	case "esc":
-		m.Pages.Containers.PendingRemove = false
-		m.Pages.Containers.LogsOpen = false
-		m.Pages.Containers.LogsOutput = ""
-		m.Pages.Containers.LogsContainer = ""
-		m.Pages.Containers.LogScroll = 0
-		m.Pages.Containers.LastAction = ""
-		m.Pages.Containers.LastError = ""
+		m.clearContainerFeedback()
+		m.clearContainerLogs()
 	}
 
 	return nil
@@ -78,25 +64,9 @@ func (m *Model) handleContainersKey(key string) tea.Cmd {
 
 func (m *Model) moveContainerSelection(delta int) {
 	count := len(m.Snapshot.Containers)
-	if count == 0 {
-		m.Pages.Containers.Selected = 0
-		return
-	}
-
-	next := m.Pages.Containers.Selected + delta
-	if next < 0 {
-		next = 0
-	}
-	if next >= count {
-		next = count - 1
-	}
-
-	m.Pages.Containers.Selected = next
+	m.Pages.Containers.Selected = moveSelection(m.Pages.Containers.Selected, count, delta)
 	m.Pages.Containers.PendingRemove = false
-	m.Pages.Containers.LogsOpen = false
-	m.Pages.Containers.LogsOutput = ""
-	m.Pages.Containers.LogsContainer = ""
-	m.Pages.Containers.LogScroll = 0
+	m.clearContainerLogs()
 }
 
 func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -106,8 +76,7 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 
 	container := m.selectedContainer()
 	if container == nil {
-		m.Pages.Containers.LastError = "no container selected"
-		m.Pages.Containers.LastAction = ""
+		m.setContainerActionError("no container selected")
 		return nil
 	}
 
@@ -132,22 +101,15 @@ func (m *Model) selectedContainer() *docker.Container {
 func (m *Model) clampContainerState() {
 	count := len(m.Snapshot.Containers)
 	if count == 0 {
-		m.Pages.Containers.Selected = 0
+		m.Pages.Containers.Selected = clampSelection(m.Pages.Containers.Selected, count)
 		m.Pages.Containers.PendingRemove = false
 		if m.Pages.Containers.LogsOpen {
-			m.Pages.Containers.LogsOpen = false
-			m.Pages.Containers.LogsOutput = ""
-			m.Pages.Containers.LogsContainer = ""
+			m.clearContainerLogs()
 		}
 		return
 	}
 
-	if m.Pages.Containers.Selected >= count {
-		m.Pages.Containers.Selected = count - 1
-	}
-	if m.Pages.Containers.Selected < 0 {
-		m.Pages.Containers.Selected = 0
-	}
+	m.Pages.Containers.Selected = clampSelection(m.Pages.Containers.Selected, count)
 
 	if m.Pages.Containers.LogsOpen && m.Pages.Containers.LogsContainer != "" {
 		found := false
@@ -158,10 +120,7 @@ func (m *Model) clampContainerState() {
 			}
 		}
 		if !found {
-			m.Pages.Containers.LogsOpen = false
-			m.Pages.Containers.LogsOutput = ""
-			m.Pages.Containers.LogsContainer = ""
-			m.Pages.Containers.LogScroll = 0
+			m.clearContainerLogs()
 		}
 	}
 }
@@ -170,114 +129,14 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 	m.Pages.Containers.Busy = false
 
 	if msg.Err != "" {
-		m.Pages.Containers.LastError = msg.Err
-		m.Pages.Containers.LastAction = ""
+		m.setContainerActionError(msg.Err)
 		return nil
 	}
 
-	m.Pages.Containers.LastError = ""
-
-	switch msg.Action {
-	case docker.LogsContainerAction:
-		m.Pages.Containers.LogsOpen = true
-		m.Pages.Containers.LogsContainer = msg.Container
-		m.Pages.Containers.LogsOutput = msg.Output
-		m.Pages.Containers.LogScroll = 0
-		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
-		return nil
-	default:
-		m.Pages.Containers.LogsOpen = false
-		m.Pages.Containers.LogsOutput = ""
-		m.Pages.Containers.LogsContainer = ""
-		m.Pages.Containers.LogScroll = 0
-		m.Pages.Containers.LastAction = fmt.Sprintf("%s %s", msg.Action, msg.Container)
+	m.applyContainerActionSuccess(msg)
+	if msg.Action != docker.LogsContainerAction {
 		return docker.Fetch(m.Docker)
 	}
-}
 
-func footerHelp(m Model) string {
-	base := "↑/↓ Pages | q Quit"
-	switch m.Navigation.CurrentPage() {
-	case pages.ContainersPage:
-		help := "↑/↓ Pages | j/k Select | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
-
-		if m.Pages.Containers.PendingRemove {
-			help = "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
-		}
-
-		if m.Pages.Containers.LogsOpen {
-			help = "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
-		}
-
-		status := containerFooterStatus(m)
-		if status == "" {
-			return help
-		}
-
-		return help + " | " + status
-	case pages.VolumesPage:
-		help := "↑/↓ Pages | j/k Select | d Delete | q Quit"
-		if m.Pages.Volumes.PendingRemove {
-			help = "↑/↓ Pages | j/k Select | y Confirm delete | esc Cancel | q Quit"
-		}
-		status := volumeFooterStatus(m)
-		if status == "" {
-			return help
-		}
-		return help + " | " + status
-	default:
-		return base
-	}
-}
-
-func containerFooterStatus(m Model) string {
-	if m.Pages.Containers.Busy {
-		container := m.selectedContainer()
-		if container != nil {
-			return "Running container action on " + container.Name
-		}
-
-		return "Running container action"
-	}
-
-	if m.Pages.Containers.LastError != "" {
-		return "Error: " + singleLine(m.Pages.Containers.LastError)
-	}
-
-	if m.Pages.Containers.LastAction != "" {
-		return "Status: " + m.Pages.Containers.LastAction
-	}
-
-	return ""
-}
-
-func singleLine(value string) string {
-	value = fmt.Sprint(value)
-	for i, r := range value {
-		if r == '\n' || r == '\r' {
-			return value[:i]
-		}
-	}
-
-	return value
-}
-
-func volumeFooterStatus(m Model) string {
-	if m.Pages.Volumes.Busy {
-		volume := m.selectedVolume()
-		if volume != nil {
-			return "Deleting volume " + volume.Name
-		}
-		return "Deleting volume"
-	}
-
-	if m.Pages.Volumes.LastError != "" {
-		return "Error: " + singleLine(m.Pages.Volumes.LastError)
-	}
-
-	if m.Pages.Volumes.LastAction != "" {
-		return "Status: " + m.Pages.Volumes.LastAction
-	}
-
-	return ""
+	return nil
 }
