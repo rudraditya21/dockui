@@ -77,10 +77,12 @@ func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
 
 	containerLines := make([]string, 0, len(inspection.Containers))
 	for _, container := range inspection.Containers {
-		line := strings.TrimSpace(container.Name)
-		if line == "" {
-			line = "unknown"
+		name := strings.TrimSpace(container.Name)
+		if name == "" {
+			name = "unknown"
 		}
+
+		line := name
 		parts := make([]string, 0, 2)
 		if ipv4 := strings.TrimSpace(container.IPv4Address); ipv4 != "" {
 			parts = append(parts, "ipv4="+trimCIDR(ipv4))

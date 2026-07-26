@@ -280,13 +280,14 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 	m.Pages.Networks.LastError = ""
 
 	if msg.Action == docker.InspectNetworkAction {
+		m.clearNetworkInspect()
 		m.Pages.Networks.InspectOpen = true
 		m.Pages.Networks.InspectNetwork = msg.Network
 		m.Pages.Networks.InspectScroll = 0
+		m.Pages.Networks.LastAction = fmt.Sprintf("loaded details for %s", msg.Network)
 		if msg.Details != nil {
 			m.Pages.Networks.Details = *msg.Details
 		}
-		m.Pages.Networks.LastAction = fmt.Sprintf("loaded details for %s", msg.Network)
 		return
 	}
 

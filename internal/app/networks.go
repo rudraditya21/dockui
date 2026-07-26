@@ -117,6 +117,7 @@ func (m *Model) moveNetworkSelection(delta int) {
 	count := len(networkpage.OrderedNetworks(m.Snapshot.Networks))
 	m.Pages.Networks.Selected = moveSelection(m.Pages.Networks.Selected, count, delta)
 	m.Pages.Networks.PendingRemove = false
+	m.clearNetworkInspect()
 }
 
 func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea.Cmd {
@@ -145,7 +146,6 @@ func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea
 
 	return docker.RunNetworkAction(m.Docker, networkName, target, action)
 }
-
 func (m *Model) selectedNetwork() *docker.Network {
 	networks := networkpage.OrderedNetworks(m.Snapshot.Networks)
 	if len(networks) == 0 {
