@@ -4,7 +4,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
-	"github.com/rudraditya21/dockui/internal/pages"
+	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 )
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -46,13 +46,13 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.moveContainerSelection(-1)
 		return nil, true
 	case "f":
-		m.Pages.Containers.StatusFilter = pages.NextContainerStatusFilter(m.Pages.Containers.StatusFilter)
+		m.Pages.Containers.StatusFilter = containerpage.NextStatusFilter(m.Pages.Containers.StatusFilter)
 		m.Pages.Containers.PendingRemove = false
 		m.clearContainerLogs()
 		m.clampContainerState()
 		return nil, true
 	case "o":
-		m.Pages.Containers.SortMode = pages.NextContainerSortMode(m.Pages.Containers.SortMode)
+		m.Pages.Containers.SortMode = containerpage.NextSortMode(m.Pages.Containers.SortMode)
 		m.Pages.Containers.PendingRemove = false
 		m.clearContainerLogs()
 		m.clampContainerState()
@@ -123,7 +123,7 @@ func (m *Model) handleContainerSearchInput(msg tea.KeyMsg) {
 }
 
 func (m *Model) moveContainerSelection(delta int) {
-	count := len(pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
+	count := len(containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
 	m.Pages.Containers.Selected = moveSelection(m.Pages.Containers.Selected, count, delta)
 	m.Pages.Containers.PendingRemove = false
 	m.clearContainerLogs()
@@ -149,7 +149,7 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 }
 
 func (m *Model) selectedContainer() *docker.Container {
-	containers := pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers)
+	containers := containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers)
 	if len(containers) == 0 {
 		return nil
 	}
@@ -160,7 +160,7 @@ func (m *Model) selectedContainer() *docker.Container {
 }
 
 func (m *Model) clampContainerState() {
-	count := len(pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
+	count := len(containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
 	if count == 0 {
 		m.Pages.Containers.Selected = clampSelection(m.Pages.Containers.Selected, count)
 		m.Pages.Containers.PendingRemove = false
@@ -174,7 +174,7 @@ func (m *Model) clampContainerState() {
 
 	if m.Pages.Containers.LogsOpen && m.Pages.Containers.LogsContainer != "" {
 		found := false
-		for _, container := range pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers) {
+		for _, container := range containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers) {
 			if container.Name == m.Pages.Containers.LogsContainer {
 				found = true
 				break

@@ -3,7 +3,7 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/rudraditya21/dockui/internal/pages"
+	imagepage "github.com/rudraditya21/dockui/internal/pages/image"
 )
 
 func (m *Model) handleImagesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -52,11 +52,11 @@ func (m *Model) handleImageSearchInput(msg tea.KeyMsg) {
 }
 
 func (m *Model) moveImageSelection(delta int) {
-	count := len(pages.FilteredImages(m.Snapshot.Images, m.Pages.Images))
+	count := len(imagepage.FilteredImages(m.Snapshot.Images, m.Pages.Images))
 	m.Pages.Images.Selected = moveSelection(m.Pages.Images.Selected, count, delta)
 }
 
 func (m *Model) clampImageState() {
-	count := len(pages.FilteredImages(m.Snapshot.Images, m.Pages.Images))
+	count := len(imagepage.FilteredImages(m.Snapshot.Images, m.Pages.Images))
 	m.Pages.Images.Selected = clampSelection(m.Pages.Images.Selected, count)
 }
