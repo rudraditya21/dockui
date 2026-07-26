@@ -31,7 +31,7 @@ func New() Navigation {
 				Page:  pages.ComposePage,
 			},
 			{
-				Title: "Settings",
+				Title: "System",
 				Page:  pages.SettingsPage,
 			},
 		},

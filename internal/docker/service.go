@@ -15,6 +15,8 @@ func NewService() *Service {
 func (s *Service) Snapshot() Snapshot {
 	snapshot := Snapshot{}
 
+	snapshot.System.Buildx, snapshot.System.Compose = s.featureStatuses()
+
 	info, infoErr := s.info()
 	snapshot.Info = info
 
@@ -23,6 +25,7 @@ func (s *Service) Snapshot() Snapshot {
 	}
 
 	if !snapshot.Info.Connected {
+		snapshot.Errors.System = snapshot.Errors.General
 		snapshot.Errors.Containers = snapshot.Errors.General
 		snapshot.Errors.Images = snapshot.Errors.General
 		snapshot.Errors.Volumes = snapshot.Errors.General
@@ -30,6 +33,25 @@ func (s *Service) Snapshot() Snapshot {
 		snapshot.Errors.Projects = snapshot.Errors.General
 
 		return snapshot
+	}
+
+	system, err := s.system()
+	system.Buildx = snapshot.System.Buildx
+	system.Compose = snapshot.System.Compose
+	snapshot.System = system
+	if err != "" {
+		snapshot.Errors.System = err
+	}
+
+	diskUsage, err := s.diskUsage()
+	if err != "" {
+		if snapshot.Errors.System != "" {
+			snapshot.Errors.System += "\n" + err
+		} else {
+			snapshot.Errors.System = err
+		}
+	} else {
+		snapshot.System.DiskUsage = diskUsage
 	}
 
 	containers, err := s.containers()

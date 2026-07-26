@@ -80,11 +80,12 @@ func minInt(a, b int) int {
 }
 
 func fallbackText(value, fallback string) string {
-	if strings.TrimSpace(value) == "" {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || strings.EqualFold(trimmed, "null") {
 		return fallback
 	}
 
-	return value
+	return trimmed
 }
 
 func limitLines(value string, maxLines int) string {

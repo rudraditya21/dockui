@@ -9,11 +9,52 @@ type Info struct {
 
 type Errors struct {
 	General    string
+	System     string
 	Containers string
 	Images     string
 	Volumes    string
 	Networks   string
 	Projects   string
+}
+
+type FeatureStatus struct {
+	Available bool
+	Version   string
+	Error     string
+}
+
+type DiskUsage struct {
+	Type        string
+	TotalCount  string
+	Active      string
+	Size        string
+	Reclaimable string
+}
+
+type System struct {
+	Name              string
+	Driver            string
+	DockerRootDir     string
+	OperatingSystem   string
+	OSVersion         string
+	OSType            string
+	Architecture      string
+	KernelVersion     string
+	LoggingDriver     string
+	CgroupDriver      string
+	DefaultRuntime    string
+	Containers        int
+	ContainersRunning int
+	ContainersPaused  int
+	ContainersStopped int
+	Images            int
+	CPUs              int
+	MemoryTotal       int64
+	Experimental      bool
+	Warnings          []string
+	Buildx            FeatureStatus
+	Compose           FeatureStatus
+	DiskUsage         []DiskUsage
 }
 
 type Container struct {
@@ -62,6 +103,7 @@ type Project struct {
 
 type Snapshot struct {
 	Info       Info
+	System     System
 	Errors     Errors
 	Containers []Container
 	Images     []Image
