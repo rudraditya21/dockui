@@ -18,6 +18,9 @@ func footerHelp(m Model) string {
 }
 
 func containerFooterHelp(m Model) string {
+	if m.Pages.Containers.DetailsOpen {
+		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+	}
 	if m.Pages.Containers.LogsOpen {
 		if m.Pages.Containers.LogSearch.Active {
 			return "Type to search logs | enter Apply | esc Clear | ctrl+c Quit"
@@ -34,7 +37,7 @@ func containerFooterHelp(m Model) string {
 		return "↑/↓ Pages | y Confirm bulk remove | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | f State filter | o Sort | s Start | x Stop | X Bulk stop | r Restart | d Remove | D Bulk remove | l Logs | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | f State filter | o Sort | s Start | x Stop | X Bulk stop | r Restart | d Remove | D Bulk remove | l Logs | i Details | q Quit"
 }
 
 func imageFooterHelp(m Model) string {

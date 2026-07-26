@@ -8,6 +8,26 @@ import (
 )
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	if m.Pages.Containers.DetailsOpen {
+		switch msg.String() {
+		case "w":
+			if m.Pages.Containers.DetailsScroll > 0 {
+				m.Pages.Containers.DetailsScroll--
+			}
+			return nil, true
+		case "s":
+			m.Pages.Containers.DetailsScroll++
+			return nil, true
+		case "i":
+			return m.runContainerInspect(), true
+		case "esc":
+			m.clearContainerDetails()
+			return nil, true
+		}
+
+		return nil, false
+	}
+
 	if m.Pages.Containers.LogsOpen {
 		if m.Pages.Containers.LogSearch.Active {
 			m.handleContainerLogSearchInput(msg)
@@ -136,9 +156,12 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		return m.runContainerLogs(), true
+	case "i":
+		return m.runContainerInspect(), true
 	case "esc":
 		m.clearContainerFeedback()
 		m.clearContainerLogs()
+		m.clearContainerDetails()
 		m.Pages.Containers.Search.Query = ""
 		m.Pages.Containers.StatusFilter = ""
 		m.clampContainerState()
@@ -205,6 +228,7 @@ func (m *Model) moveContainerSelection(delta int) {
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.PendingBulkRemove = false
 	m.clearContainerLogs()
+	m.clearContainerDetails()
 }
 
 func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -241,8 +265,29 @@ func (m *Model) runContainerLogs() tea.Cmd {
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
+	m.clearContainerDetails()
 
 	return docker.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
+}
+
+func (m *Model) runContainerInspect() tea.Cmd {
+	if m.Pages.Containers.Busy {
+		return nil
+	}
+
+	container := m.selectedContainer()
+	if container == nil {
+		m.setContainerActionError("no container selected")
+		return nil
+	}
+
+	m.Pages.Containers.Busy = true
+	m.Pages.Containers.PendingRemove = false
+	m.Pages.Containers.LastAction = ""
+	m.Pages.Containers.LastError = ""
+	m.clearContainerLogs()
+
+	return docker.RunContainerInspect(m.Docker, container.Name)
 }
 
 func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -291,6 +336,9 @@ func (m *Model) clampContainerState() {
 		if m.Pages.Containers.LogsOpen {
 			m.clearContainerLogs()
 		}
+		if m.Pages.Containers.DetailsOpen {
+			m.clearContainerDetails()
+		}
 		return
 	}
 
@@ -308,6 +356,19 @@ func (m *Model) clampContainerState() {
 			m.clearContainerLogs()
 		}
 	}
+
+	if m.Pages.Containers.DetailsOpen && m.Pages.Containers.DetailsContainer != "" {
+		found := false
+		for _, container := range containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers) {
+			if container.Name == m.Pages.Containers.DetailsContainer {
+				found = true
+				break
+			}
+		}
+		if !found {
+			m.clearContainerDetails()
+		}
+	}
 }
 
 func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
@@ -318,14 +379,14 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 		if msg.Output != "" {
 			m.Pages.Containers.LastAction = msg.Output
 		}
-		if msg.Action != docker.LogsContainerAction {
+		if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction {
 			return docker.Fetch(m.Docker)
 		}
 		return nil
 	}
 
 	m.applyContainerActionSuccess(msg)
-	if msg.Action != docker.LogsContainerAction {
+	if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction {
 		return docker.Fetch(m.Docker)
 	}
 

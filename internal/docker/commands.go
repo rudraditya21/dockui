@@ -18,6 +18,7 @@ type ContainerActionMsg struct {
 	Output    string
 	Err       string
 	Logs      ContainerLogsOptions
+	Details   *ContainerDetails
 }
 
 type ImageActionMsg struct {
@@ -86,6 +87,23 @@ func RunContainerLogs(service *Service, container string, options ContainerLogsO
 			Err:       err,
 			Logs:      options,
 		}
+	}
+}
+
+func RunContainerInspect(service *Service, container string) tea.Cmd {
+	return func() tea.Msg {
+		details, err := service.RunContainerInspect(container)
+
+		msg := ContainerActionMsg{
+			Action:    InspectContainerAction,
+			Container: container,
+			Err:       err,
+		}
+		if err == "" {
+			msg.Details = &details
+		}
+
+		return msg
 	}
 }
 

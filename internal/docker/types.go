@@ -74,6 +74,28 @@ type Container struct {
 	NetworkIO     string
 }
 
+type ContainerDetails struct {
+	ID            string
+	Name          string
+	Image         string
+	State         string
+	Status        string
+	Command       string
+	Entrypoint    string
+	WorkingDir    string
+	User          string
+	CreatedAt     string
+	RestartPolicy string
+	HealthStatus  string
+	Healthcheck   string
+	Env           []string
+	Labels        []string
+	Mounts        []string
+	BindMounts    []string
+	IPs           []string
+	Networks      []string
+}
+
 type Image struct {
 	ID         string
 	Repository string
@@ -125,6 +147,7 @@ const (
 	RestartContainerAction ContainerAction = "restart"
 	RemoveContainerAction  ContainerAction = "remove"
 	LogsContainerAction    ContainerAction = "logs"
+	InspectContainerAction ContainerAction = "inspect"
 )
 
 type ContainerLogsOptions struct {

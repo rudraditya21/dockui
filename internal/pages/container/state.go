@@ -1,5 +1,7 @@
 package container
 
+import "github.com/rudraditya21/dockui/internal/docker"
+
 type State struct {
 	Selected          int
 	Busy              bool
@@ -8,6 +10,10 @@ type State struct {
 	PendingBulkRemove bool
 	LastAction        string
 	LastError         string
+	DetailsOpen       bool
+	DetailsContainer  string
+	DetailsScroll     int
+	Details           docker.ContainerDetails
 	LogsOpen          bool
 	LogsContainer     string
 	LogsOutput        string

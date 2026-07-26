@@ -59,6 +59,13 @@ func (m *Model) clearContainerLogs() {
 	m.Pages.Containers.LogSearch = containerpage.SearchState{}
 }
 
+func (m *Model) clearContainerDetails() {
+	m.Pages.Containers.DetailsOpen = false
+	m.Pages.Containers.DetailsContainer = ""
+	m.Pages.Containers.DetailsScroll = 0
+	m.Pages.Containers.Details = docker.ContainerDetails{}
+}
+
 func (m *Model) clearContainerFeedback() {
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.PendingBulkRemove = false
@@ -130,7 +137,17 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 	m.Pages.Containers.PendingBulkRemove = false
 
 	switch msg.Action {
+	case docker.InspectContainerAction:
+		m.clearContainerLogs()
+		m.Pages.Containers.DetailsOpen = true
+		m.Pages.Containers.DetailsContainer = msg.Container
+		m.Pages.Containers.DetailsScroll = 0
+		if msg.Details != nil {
+			m.Pages.Containers.Details = *msg.Details
+		}
+		m.Pages.Containers.LastAction = fmt.Sprintf("loaded details for %s", msg.Container)
 	case docker.LogsContainerAction:
+		m.clearContainerDetails()
 		m.Pages.Containers.LogsOpen = true
 		m.Pages.Containers.LogsContainer = msg.Container
 		m.Pages.Containers.LogsOutput = msg.Output
@@ -141,6 +158,7 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
 	default:
 		m.clearContainerLogs()
+		m.clearContainerDetails()
 		if len(msg.Targets) > 0 {
 			m.Pages.Containers.Marked = nil
 		}

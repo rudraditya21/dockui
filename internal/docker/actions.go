@@ -17,6 +17,13 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 		return runContainerMutation("rm", "-f", container)
 	case LogsContainerAction:
 		return s.RunContainerLogs(container, ContainerLogsOptions{Tail: 200})
+	case InspectContainerAction:
+		details, err := s.RunContainerInspect(container)
+		if err != "" {
+			return "", err
+		}
+
+		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	default:
 		return "", fmt.Sprintf("unsupported container action: %s", action)
 	}

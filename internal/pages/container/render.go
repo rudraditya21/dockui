@@ -36,6 +36,9 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	}
 
 	selected := containers[selectedIndex]
+	if state.DetailsOpen {
+		return RenderDetails(width, height, selected, state)
+	}
 	if state.LogsOpen {
 		return RenderLogs(width, height, selected, state)
 	}
