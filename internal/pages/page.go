@@ -1,7 +1,9 @@
 package pages
 
+import "github.com/rudraditya21/dockui/internal/docker"
+
 type Page interface {
-	Render(width, height int) string
+	Render(width, height int, snapshot docker.Snapshot) string
 }
 
 type ID int

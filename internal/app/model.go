@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/metrics"
 	"github.com/rudraditya21/dockui/internal/navigation"
 )
@@ -10,6 +11,9 @@ type Model struct {
 	Height int
 
 	Navigation navigation.Navigation
+
+	Docker   *docker.Service
+	Snapshot docker.Snapshot
 
 	Metrics *metrics.Service
 	Stats   metrics.Stats

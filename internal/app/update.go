@@ -3,13 +3,19 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	constants "github.com/rudraditya21/dockui/internal/contants"
+	"github.com/rudraditya21/dockui/internal/constants"
+	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/metrics"
 )
 
 func (m Model) Init() tea.Cmd {
 
 	return tea.Batch(
+		docker.Fetch(m.Docker),
+		docker.Tick(
+			m.Docker,
+			constants.RefreshInterval,
+		),
 		metrics.Fetch(m.Metrics),
 		metrics.Tick(
 			m.Metrics,
@@ -33,6 +39,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, metrics.Tick(
 			m.Metrics,
+			constants.RefreshInterval,
+		)
+
+	case docker.SnapshotMsg:
+		m.Snapshot = msg.Snapshot
+
+		return m, docker.Tick(
+			m.Docker,
 			constants.RefreshInterval,
 		)
 

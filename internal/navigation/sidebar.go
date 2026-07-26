@@ -3,7 +3,7 @@ package navigation
 import (
 	"strings"
 
-	constants "github.com/rudraditya21/dockui/internal/contants"
+	"github.com/rudraditya21/dockui/internal/constants"
 	"github.com/rudraditya21/dockui/internal/styles"
 )
 

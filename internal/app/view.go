@@ -3,7 +3,7 @@ package app
 import (
 	"github.com/charmbracelet/lipgloss"
 
-	constants "github.com/rudraditya21/dockui/internal/contants"
+	"github.com/rudraditya21/dockui/internal/constants"
 	"github.com/rudraditya21/dockui/internal/pages"
 	"github.com/rudraditya21/dockui/internal/styles"
 	"github.com/rudraditya21/dockui/internal/ui"
@@ -39,6 +39,7 @@ func (m Model) View() string {
 		m.Navigation.CurrentPage(),
 		contentWidth,
 		bodyHeight,
+		m.Snapshot,
 	)
 
 	content := styles.Content.
