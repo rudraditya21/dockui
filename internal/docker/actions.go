@@ -76,6 +76,21 @@ func (s *Service) RunBulkContainerAction(containers []string, action ContainerAc
 	}
 }
 
+func (s *Service) RunCleanupAction(action CleanupAction) (string, string) {
+	switch action {
+	case PruneStoppedContainersAction:
+		return runCleanupCommand("pruned stopped containers", "container", "prune", "-f")
+	case PruneUnusedVolumesAction:
+		return runCleanupCommand("pruned unused volumes", "volume", "prune", "-f")
+	case PruneUnusedNetworksAction:
+		return runCleanupCommand("pruned unused networks", "network", "prune", "-f")
+	case PruneBuildCacheAction:
+		return runCleanupCommand("pruned dangling build cache", "builder", "prune", "-f")
+	default:
+		return "", fmt.Sprintf("unsupported cleanup action: %s", action)
+	}
+}
+
 func (s *Service) RunImageAction(image string, action ImageAction) (string, string) {
 	return s.RunImageActionWithTarget(image, "", action)
 }
@@ -117,6 +132,30 @@ func (s *Service) RunImageActionWithTarget(image, target string, action ImageAct
 	default:
 		return "", fmt.Sprintf("unsupported image action: %s", action)
 	}
+}
+
+func runCleanupCommand(summary string, args ...string) (string, string) {
+	stdout, stderr, err := runDocker(args...)
+	if err != nil {
+		return "", formatCommandError("docker "+strings.Join(args, " "), stderr, err)
+	}
+
+	return cleanupSummary(stdout, summary), ""
+}
+
+func cleanupSummary(stdout, fallback string) string {
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if line == "" {
+			continue
+		}
+		if strings.Contains(strings.ToLower(line), "reclaimed") {
+			return fallback + " | " + line
+		}
+	}
+
+	return fallback
 }
 
 func (s *Service) RunBulkImageAction(images []string, action ImageAction) (string, string) {

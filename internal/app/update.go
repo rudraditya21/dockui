@@ -62,6 +62,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Snapshot = msg.Snapshot
 		m.updateRefreshState(msg.Snapshot, msg.RefreshedAt)
 		m.Pages.System.DockerLoaded = true
+		m.clampSystemState()
 		m.clampContainerState()
 		m.clampImageState()
 		m.clampVolumeState()
@@ -95,7 +96,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case docker.ComposeActionMsg:
 		return m, m.applyComposeAction(msg)
 
+	case docker.CleanupActionMsg:
+		return m, m.applySystemCleanup(msg)
+
 	case tea.KeyMsg:
+		if m.Navigation.CurrentPage() == pages.SettingsPage {
+			if cmd, handled := m.handleSystemKey(msg); handled {
+				return m, cmd
+			}
+		}
 		if m.Navigation.CurrentPage() == pages.ContainersPage {
 			if cmd, handled := m.handleContainersKey(msg); handled {
 				return m, cmd

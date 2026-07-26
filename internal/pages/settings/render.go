@@ -1,14 +1,15 @@
 package settings
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, loaded bool) string {
-	if !loaded {
+func Render(width, height int, snapshot docker.Snapshot, state State) string {
+	if !state.DockerLoaded {
 		return components.RenderStatePage(
 			"System",
 			"Connecting to Docker",
@@ -27,6 +28,8 @@ func Render(width, height int, snapshot docker.Snapshot, loaded bool) string {
 	b.WriteString(renderRuntime(snapshot.System, innerWidth))
 	b.WriteString("\n\n")
 	b.WriteString(renderFeatures(snapshot.System, innerWidth))
+	b.WriteString("\n\n")
+	b.WriteString(renderCleanup(snapshot, state, innerWidth))
 
 	if len(snapshot.System.DiskUsage) > 0 {
 		b.WriteString("\n\n")
@@ -38,8 +41,20 @@ func Render(width, height int, snapshot docker.Snapshot, loaded bool) string {
 		b.WriteString(renderWarnings(snapshot.System.Warnings, innerWidth))
 	}
 
+	if state.PendingAction != "" {
+		item, ok := findCleanupItem(snapshot, state.PendingAction)
+		if ok {
+			b.WriteString("\n\n")
+			b.WriteString(components.ClipLine(
+				fmt.Sprintf("Run cleanup for %s? Press y to confirm or esc to cancel.", item.Title),
+				innerWidth,
+			))
+			b.WriteString("\n")
+		}
+	}
+
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
-	bottom := components.RenderBottomErrorArea(innerWidth, height, "System Error", systemError, snapshot.Errors.General)
+	bottom := components.RenderBottomErrorArea(innerWidth, height, "System Error", state.LastError, systemError)
 	if bottom == "" {
 		return components.TrimBlock(topBlock, height)
 	}

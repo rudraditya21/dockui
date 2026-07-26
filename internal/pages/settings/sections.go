@@ -64,6 +64,45 @@ func renderFeatures(system docker.System, width int) string {
 	return components.TrimBlock(b.String(), 5)
 }
 
+func renderCleanup(snapshot docker.Snapshot, state State, width int) string {
+	var b strings.Builder
+
+	items := CleanupItems(snapshot)
+	selected := selectedCleanupItem(snapshot, state)
+
+	b.WriteString("Cleanup\n")
+	b.WriteString(strings.Repeat("-", components.MinInt(width, 18)))
+	b.WriteString("\n")
+	b.WriteString(fmt.Sprintf("Selected        : %s\n", selected.Title))
+	b.WriteString(fmt.Sprintf("Description     : %s\n", selected.Description))
+	b.WriteString("\n")
+
+	headers := []string{
+		components.Fit("", 2),
+		components.Fit("TARGET", 20),
+		components.Fit("WHAT IT DOES", 42),
+		components.Fit("IMPACT", components.MaxInt(20, width-74)),
+	}
+
+	rows := make([][]string, 0, len(items))
+	for i, item := range items {
+		pointer := "  "
+		if i == state.Selected {
+			pointer = "> "
+		}
+
+		rows = append(rows, []string{
+			components.Fit(pointer, 2),
+			components.Fit(item.Title, 20),
+			components.Fit(item.Description, 42),
+			components.Fit(item.Impact, components.MaxInt(20, width-74)),
+		})
+	}
+
+	components.WriteTable(&b, width, headers, rows)
+	return strings.TrimRight(b.String(), "\n")
+}
+
 func renderDiskUsage(rows []docker.DiskUsage, width int) string {
 	var b strings.Builder
 
@@ -92,4 +131,21 @@ func renderDiskUsage(rows []docker.DiskUsage, width int) string {
 
 	components.WriteTable(&b, width, headers, tableRows)
 	return components.TrimBlock(b.String(), len(rows)+4)
+}
+
+func selectedCleanupItem(snapshot docker.Snapshot, state State) CleanupItem {
+	items := CleanupItems(snapshot)
+	if len(items) == 0 {
+		return CleanupItem{}
+	}
+
+	selected := state.Selected
+	if selected < 0 {
+		selected = 0
+	}
+	if selected >= len(items) {
+		selected = len(items) - 1
+	}
+
+	return items[selected]
 }

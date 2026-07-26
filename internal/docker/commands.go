@@ -66,6 +66,12 @@ type ComposeActionMsg struct {
 	Details *ComposeDetails
 }
 
+type CleanupActionMsg struct {
+	Action CleanupAction
+	Output string
+	Err    string
+}
+
 func Fetch(service *Service) tea.Cmd {
 	return func() tea.Msg {
 		return SnapshotMsg{
@@ -181,6 +187,18 @@ func RunBulkContainerAction(service *Service, containers []string, action Contai
 		}
 
 		return msg
+	}
+}
+
+func RunCleanupAction(service *Service, action CleanupAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunCleanupAction(action)
+
+		return CleanupActionMsg{
+			Action: action,
+			Output: output,
+			Err:    err,
+		}
 	}
 }
 

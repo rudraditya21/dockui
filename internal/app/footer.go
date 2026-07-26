@@ -14,6 +14,8 @@ func footerHelp(m Model) string {
 		return withFooterStatus(networkFooterHelp(m), networkFooterStatus(m))
 	case pages.ComposePage:
 		return withFooterStatus(composeFooterHelp(m), composeFooterStatus(m))
+	case pages.SettingsPage:
+		return withFooterStatus(systemFooterHelp(m), systemFooterStatus(m))
 	default:
 		return "↑/↓ Pages | q Quit"
 	}
@@ -131,6 +133,14 @@ func composeFooterHelp(m Model) string {
 	return "↑/↓ Pages | j/k Select | / Search | f Status filter | o Sort | i Details | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
 }
 
+func systemFooterHelp(m Model) string {
+	if m.Pages.System.PendingAction != "" {
+		return "↑/↓ Pages | y Confirm cleanup | esc Cancel | q Quit"
+	}
+
+	return "↑/↓ Pages | j/k Select | p Run cleanup | enter Run cleanup | esc Clear status | q Quit"
+}
+
 func containerFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Containers.Busy,
@@ -178,6 +188,16 @@ func composeFooterStatus(m Model) string {
 		selectedProjectName(m),
 		m.Pages.Compose.LastError,
 		m.Pages.Compose.LastAction,
+	)
+}
+
+func systemFooterStatus(m Model) string {
+	return statusLine(
+		m.Pages.System.Busy,
+		"Running cleanup",
+		m.selectedSystemCleanupName(),
+		m.Pages.System.LastError,
+		m.Pages.System.LastAction,
 	)
 }
 

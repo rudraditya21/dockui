@@ -100,5 +100,23 @@ func renderComposePage(width, height int, snapshot docker.Snapshot, state State)
 }
 
 func renderSettingsPage(width, height int, snapshot docker.Snapshot, state State) string {
-	return settingspage.Render(width, height, snapshot, state.System.DockerLoaded)
+	if !state.System.DockerLoaded {
+		return renderStatePage(
+			"System",
+			"Connecting to Docker",
+			"Waiting for Docker daemon details, disk usage, and feature availability.",
+			width,
+		)
+	}
+
+	if disconnected(snapshot) {
+		body := "Docker Desktop or the Docker daemon is not reachable in the current context."
+		if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
+			body += "\n\nLast error:\n" + err
+		}
+
+		return renderStatePage("System", "Docker Unavailable", body, width)
+	}
+
+	return settingspage.Render(width, height, snapshot, state.System)
 }
