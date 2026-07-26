@@ -11,14 +11,15 @@ import (
 )
 
 func RenderLogs(width, height int, selected docker.Container, state State) string {
-	logLines := []string{}
-	if strings.TrimSpace(state.LogsOutput) != "" {
-		logLines = strings.Split(strings.TrimRight(state.LogsOutput, "\n"), "\n")
-	}
+	logLines := filteredLogLines(state)
 
 	innerWidth := components.MaxInt(12, width-4)
 	visible := components.MaxInt(6, height-8)
-	logStart, logEnd := logWindow(len(logLines), state.LogScroll, visible)
+	scrollOffset := state.LogScroll
+	if state.LogFollow {
+		scrollOffset = len(logLines)
+	}
+	logStart, logEnd := logWindow(len(logLines), scrollOffset, visible)
 
 	var content strings.Builder
 	titleStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true)
@@ -29,11 +30,19 @@ func RenderLogs(width, height int, selected docker.Container, state State) strin
 	content.WriteString("\n")
 	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
 	content.WriteString("\n")
-	content.WriteString(metaStyle.Render(truncateLine(logsMeta(selected, logStart, logEnd, len(logLines)), innerWidth)))
+	content.WriteString(metaStyle.Render(truncateLine(logsMeta(selected, logStart, logEnd, len(logLines), state), innerWidth)))
 	content.WriteString("\n\n")
+	if state.LogSearch.Active {
+		content.WriteString(hintStyle.Render(truncateLine("Log search: /"+state.LogSearch.Query, innerWidth)))
+		content.WriteString("\n\n")
+	}
 
 	if len(logLines) == 0 {
-		content.WriteString("No log output.\n")
+		if strings.TrimSpace(state.LogSearch.Query) != "" {
+			content.WriteString("No log lines match the current search.\n")
+		} else {
+			content.WriteString("No log output.\n")
+		}
 	} else {
 		if logStart > 0 {
 			content.WriteString(hintStyle.Render("... older above ..."))
@@ -69,20 +78,58 @@ func truncateLine(value string, width int) string {
 	return string(runes[:width-1]) + "…"
 }
 
-func logsMeta(selected docker.Container, logStart, logEnd, total int) string {
+func logsMeta(selected docker.Container, logStart, logEnd, total int, state State) string {
 	rangeText := "no output"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", logStart+1, logEnd, total)
 	}
 
+	followText := "off"
+	if state.LogFollow {
+		followText = "on"
+	}
+	timestampsText := "off"
+	if state.LogTimestamps {
+		timestampsText = "on"
+	}
+	searchText := "none"
+	if query := strings.TrimSpace(state.LogSearch.Query); query != "" {
+		searchText = query
+	}
+
 	return fmt.Sprintf(
-		"%s | id=%s | state=%s | image=%s | [w] up [s] down [l] reload [esc] close | %s",
+		"%s | id=%s | state=%s | image=%s | tail=%d | follow=%s | ts=%s | search=%s | %s",
 		selected.Name,
 		ShortID(selected.ID),
 		StateLabel(selected),
 		selected.Image,
+		LogTailSize(state.LogTailIndex),
+		followText,
+		timestampsText,
+		searchText,
 		rangeText,
 	)
+}
+
+func filteredLogLines(state State) []string {
+	logLines := []string{}
+	if strings.TrimSpace(state.LogsOutput) != "" {
+		logLines = strings.Split(strings.TrimRight(state.LogsOutput, "\n"), "\n")
+	}
+
+	query := strings.ToLower(strings.TrimSpace(state.LogSearch.Query))
+	if query == "" {
+		return logLines
+	}
+
+	filtered := make([]string, 0, len(logLines))
+	for _, line := range logLines {
+		if strings.Contains(strings.ToLower(line), query) {
+			filtered = append(filtered, line)
+		}
+	}
+
+	return filtered
 }
 
 func logWindow(total, offset, visible int) (int, int) {

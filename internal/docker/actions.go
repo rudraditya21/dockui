@@ -16,15 +16,25 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 	case RemoveContainerAction:
 		return runContainerMutation("rm", "-f", container)
 	case LogsContainerAction:
-		stdout, stderr, err := runDocker("logs", "--tail", "200", container)
-		if err != nil {
-			return "", formatCommandError("docker logs", stderr, err)
-		}
-
-		return strings.TrimSpace(stdout), ""
+		return s.RunContainerLogs(container, ContainerLogsOptions{Tail: 200})
 	default:
 		return "", fmt.Sprintf("unsupported container action: %s", action)
 	}
+}
+
+func (s *Service) RunContainerLogs(container string, options ContainerLogsOptions) (string, string) {
+	args := []string{"logs", "--tail", fmt.Sprintf("%d", normalizeTail(options.Tail))}
+	if options.Timestamps {
+		args = append(args, "--timestamps")
+	}
+	args = append(args, container)
+
+	stdout, stderr, err := runDocker(args...)
+	if err != nil {
+		return "", formatCommandError("docker logs", stderr, err)
+	}
+
+	return strings.TrimRight(stdout, "\n"), ""
 }
 
 func (s *Service) RunBulkContainerAction(containers []string, action ContainerAction) (string, string) {
@@ -173,4 +183,12 @@ func pluralKind(kind string, count int) string {
 	}
 
 	return kind + "s"
+}
+
+func normalizeTail(value int) int {
+	if value <= 0 {
+		return 200
+	}
+
+	return value
 }

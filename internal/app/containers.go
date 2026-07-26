@@ -9,6 +9,11 @@ import (
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Containers.LogsOpen {
+		if m.Pages.Containers.LogSearch.Active {
+			m.handleContainerLogSearchInput(msg)
+			return nil, true
+		}
+
 		switch msg.String() {
 		case "w":
 			if m.Pages.Containers.LogScroll > 0 {
@@ -18,9 +23,29 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		case "s":
 			m.Pages.Containers.LogScroll++
 			return nil, true
+		case "/":
+			m.Pages.Containers.LogSearch.Active = true
+			return nil, true
+		case "f":
+			m.Pages.Containers.LogFollow = !m.Pages.Containers.LogFollow
+			if m.Pages.Containers.LogFollow {
+				return m.runContainerLogs(), true
+			}
+			return nil, true
+		case "t":
+			m.Pages.Containers.LogTailIndex = containerpage.NextLogTailIndex(m.Pages.Containers.LogTailIndex)
+			return m.runContainerLogs(), true
+		case "T":
+			m.Pages.Containers.LogTimestamps = !m.Pages.Containers.LogTimestamps
+			return m.runContainerLogs(), true
 		case "l":
-			return m.runContainerAction(docker.LogsContainerAction), true
+			return m.runContainerLogs(), true
 		case "esc":
+			if m.Pages.Containers.LogSearch.Query != "" {
+				m.Pages.Containers.LogSearch.Query = ""
+				m.Pages.Containers.LogScroll = 0
+				return nil, true
+			}
 			m.clearContainerLogs()
 			return nil, true
 		}
@@ -110,7 +135,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			m.clearContainerLogs()
 			return nil, true
 		}
-		return m.runContainerAction(docker.LogsContainerAction), true
+		return m.runContainerLogs(), true
 	case "esc":
 		m.clearContainerFeedback()
 		m.clearContainerLogs()
@@ -121,6 +146,27 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	}
 
 	return nil, false
+}
+
+func (m *Model) handleContainerLogSearchInput(msg tea.KeyMsg) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Containers.LogSearch.Active = false
+		m.Pages.Containers.LogSearch.Query = ""
+		m.Pages.Containers.LogScroll = 0
+	case tea.KeyEnter:
+		m.Pages.Containers.LogSearch.Active = false
+		m.Pages.Containers.LogScroll = 0
+	case tea.KeyBackspace, tea.KeyDelete:
+		query := []rune(m.Pages.Containers.LogSearch.Query)
+		if len(query) > 0 {
+			m.Pages.Containers.LogSearch.Query = string(query[:len(query)-1])
+		}
+		m.Pages.Containers.LogScroll = 0
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Containers.LogSearch.Query += searchInputText(msg)
+		m.Pages.Containers.LogScroll = 0
+	}
 }
 
 func (m *Model) handleContainerSearchInput(msg tea.KeyMsg) {
@@ -178,6 +224,25 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 	m.Pages.Containers.LastError = ""
 
 	return docker.RunContainerAction(m.Docker, container.Name, action)
+}
+
+func (m *Model) runContainerLogs() tea.Cmd {
+	if m.Pages.Containers.Busy {
+		return nil
+	}
+
+	container := m.selectedContainer()
+	if container == nil {
+		m.setContainerActionError("no container selected")
+		return nil
+	}
+
+	m.Pages.Containers.Busy = true
+	m.Pages.Containers.PendingRemove = false
+	m.Pages.Containers.LastAction = ""
+	m.Pages.Containers.LastError = ""
+
+	return docker.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
 }
 
 func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -265,4 +330,20 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 	}
 
 	return nil
+}
+
+func (m *Model) followContainerLogsCmd() tea.Cmd {
+	if !m.Pages.Containers.LogsOpen || !m.Pages.Containers.LogFollow || m.Pages.Containers.Busy {
+		return nil
+	}
+
+	if m.selectedContainer() == nil {
+		return nil
+	}
+
+	return m.runContainerLogs()
+}
+
+func containerLogTailIndex(tail int) int {
+	return containerpage.LogTailIndexForSize(tail)
 }

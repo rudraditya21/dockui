@@ -52,10 +52,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clampVolumeState()
 		m.clampNetworkState()
 
-		return m, docker.Tick(
-			m.Docker,
-			constants.RefreshInterval,
-		)
+		cmds := []tea.Cmd{
+			docker.Tick(
+				m.Docker,
+				constants.RefreshInterval,
+			),
+		}
+		if cmd := m.followContainerLogsCmd(); cmd != nil {
+			cmds = append(cmds, cmd)
+		}
+
+		return m, tea.Batch(cmds...)
 
 	case docker.ContainerActionMsg:
 		return m, m.applyContainerAction(msg)

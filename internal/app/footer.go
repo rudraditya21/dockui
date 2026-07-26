@@ -19,7 +19,10 @@ func footerHelp(m Model) string {
 
 func containerFooterHelp(m Model) string {
 	if m.Pages.Containers.LogsOpen {
-		return "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
+		if m.Pages.Containers.LogSearch.Active {
+			return "Type to search logs | enter Apply | esc Clear | ctrl+c Quit"
+		}
+		return "↑/↓ Pages | w/s Scroll logs | / Search logs | f Follow | t Tail | T Timestamps | l Reload logs | esc Close logs | q Quit"
 	}
 	if m.Pages.Containers.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"

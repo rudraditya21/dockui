@@ -12,6 +12,10 @@ type State struct {
 	LogsContainer     string
 	LogsOutput        string
 	LogScroll         int
+	LogTailIndex      int
+	LogFollow         bool
+	LogTimestamps     bool
+	LogSearch         SearchState
 	Search            SearchState
 	StatusFilter      string
 	SortMode          string

@@ -127,6 +127,11 @@ const (
 	LogsContainerAction    ContainerAction = "logs"
 )
 
+type ContainerLogsOptions struct {
+	Tail       int
+	Timestamps bool
+}
+
 type ImageAction string
 
 const (

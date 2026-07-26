@@ -17,6 +17,7 @@ type ContainerActionMsg struct {
 	Targets   []string
 	Output    string
 	Err       string
+	Logs      ContainerLogsOptions
 }
 
 type ImageActionMsg struct {
@@ -70,6 +71,20 @@ func RunContainerAction(service *Service, container string, action ContainerActi
 			Container: container,
 			Output:    output,
 			Err:       err,
+		}
+	}
+}
+
+func RunContainerLogs(service *Service, container string, options ContainerLogsOptions) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunContainerLogs(container, options)
+
+		return ContainerActionMsg{
+			Action:    LogsContainerAction,
+			Container: container,
+			Output:    output,
+			Err:       err,
+			Logs:      options,
 		}
 	}
 }

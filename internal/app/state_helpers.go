@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/rudraditya21/dockui/internal/docker"
+	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 )
 
 func selectedContainerName(m Model) string {
@@ -54,6 +55,8 @@ func (m *Model) clearContainerLogs() {
 	m.Pages.Containers.LogsOutput = ""
 	m.Pages.Containers.LogsContainer = ""
 	m.Pages.Containers.LogScroll = 0
+	m.Pages.Containers.LogFollow = false
+	m.Pages.Containers.LogSearch = containerpage.SearchState{}
 }
 
 func (m *Model) clearContainerFeedback() {
@@ -131,7 +134,10 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 		m.Pages.Containers.LogsOpen = true
 		m.Pages.Containers.LogsContainer = msg.Container
 		m.Pages.Containers.LogsOutput = msg.Output
-		m.Pages.Containers.LogScroll = 0
+		if msg.Logs.Tail > 0 {
+			m.Pages.Containers.LogTailIndex = containerLogTailIndex(msg.Logs.Tail)
+		}
+		m.Pages.Containers.LogTimestamps = msg.Logs.Timestamps
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
 	default:
 		m.clearContainerLogs()
