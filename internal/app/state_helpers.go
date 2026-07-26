@@ -50,6 +50,15 @@ func selectedNetworkName(m Model) string {
 	return network.Name
 }
 
+func selectedProjectName(m Model) string {
+	project := m.selectedProject()
+	if project == nil {
+		return ""
+	}
+
+	return project.Name
+}
+
 func (m *Model) clearContainerLogs() {
 	m.Pages.Containers.LogsOpen = false
 	m.Pages.Containers.LogsOutput = ""
@@ -121,6 +130,20 @@ func (m *Model) clearNetworkFeedback() {
 	m.Pages.Networks.LastError = ""
 }
 
+func (m *Model) clearComposeLogs() {
+	m.Pages.Compose.LogsOpen = false
+	m.Pages.Compose.LogsProject = ""
+	m.Pages.Compose.LogsOutput = ""
+	m.Pages.Compose.LogScroll = 0
+	m.Pages.Compose.LogTailLines = 0
+}
+
+func (m *Model) clearComposeFeedback() {
+	m.Pages.Compose.PendingDown = false
+	m.Pages.Compose.LastAction = ""
+	m.Pages.Compose.LastError = ""
+}
+
 func singleLine(value string) string {
 	value = fmt.Sprint(value)
 	for i, r := range value {
@@ -150,6 +173,11 @@ func (m *Model) setImageActionError(message string) {
 func (m *Model) setNetworkActionError(message string) {
 	m.Pages.Networks.LastError = message
 	m.Pages.Networks.LastAction = ""
+}
+
+func (m *Model) setComposeActionError(message string) {
+	m.Pages.Compose.LastError = message
+	m.Pages.Compose.LastAction = ""
 }
 
 func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
@@ -268,6 +296,23 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 		fallback += " " + msg.Target
 	}
 	m.Pages.Networks.LastAction = actionSummary(msg.Output, fallback)
+}
+
+func (m *Model) applyComposeActionSuccess(msg docker.ComposeActionMsg) {
+	m.Pages.Compose.LastError = ""
+
+	if msg.Action == docker.LogsComposeAction {
+		m.Pages.Compose.LogsOpen = true
+		m.Pages.Compose.LogsProject = msg.Project.Name
+		m.Pages.Compose.LogsOutput = msg.Output
+		m.Pages.Compose.LogScroll = 0
+		m.Pages.Compose.LogTailLines = msg.Logs.Tail
+		m.Pages.Compose.LastAction = fmt.Sprintf("loaded logs for %s", msg.Project.Name)
+		return
+	}
+
+	m.clearComposeLogs()
+	m.Pages.Compose.LastAction = actionSummary(msg.Output, string(msg.Action)+" "+msg.Project.Name)
 }
 
 func actionSummary(output, fallback string) string {

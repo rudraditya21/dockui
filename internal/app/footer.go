@@ -12,6 +12,8 @@ func footerHelp(m Model) string {
 		return withFooterStatus(volumeFooterHelp(m), volumeFooterStatus(m))
 	case pages.NetworksPage:
 		return withFooterStatus(networkFooterHelp(m), networkFooterStatus(m))
+	case pages.ComposePage:
+		return withFooterStatus(composeFooterHelp(m), composeFooterStatus(m))
 	default:
 		return "↑/↓ Pages | q Quit"
 	}
@@ -100,6 +102,17 @@ func networkFooterHelp(m Model) string {
 	return "↑/↓ Pages | j/k Select | n Create | i Inspect | d Remove | c Connect | x Disconnect | q Quit"
 }
 
+func composeFooterHelp(m Model) string {
+	if m.Pages.Compose.LogsOpen {
+		return "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
+	}
+	if m.Pages.Compose.PendingDown {
+		return "↑/↓ Pages | j/k Select | y Confirm down | esc Cancel | q Quit"
+	}
+
+	return "↑/↓ Pages | j/k Select | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
+}
+
 func containerFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Containers.Busy,
@@ -137,6 +150,16 @@ func networkFooterStatus(m Model) string {
 		selectedNetworkName(m),
 		m.Pages.Networks.LastError,
 		m.Pages.Networks.LastAction,
+	)
+}
+
+func composeFooterStatus(m Model) string {
+	return statusLine(
+		m.Pages.Compose.Busy,
+		"Running compose action",
+		selectedProjectName(m),
+		m.Pages.Compose.LastError,
+		m.Pages.Compose.LastAction,
 	)
 }
 

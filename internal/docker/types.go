@@ -241,3 +241,17 @@ const (
 	ConnectNetworkAction    NetworkAction = "connect"
 	DisconnectNetworkAction NetworkAction = "disconnect"
 )
+
+type ComposeAction string
+
+const (
+	UpComposeAction      ComposeAction = "up"
+	DownComposeAction    ComposeAction = "down"
+	RestartComposeAction ComposeAction = "restart"
+	LogsComposeAction    ComposeAction = "logs"
+	PullComposeAction    ComposeAction = "pull"
+)
+
+type ComposeLogsOptions struct {
+	Tail int
+}

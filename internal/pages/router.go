@@ -96,7 +96,7 @@ func renderComposePage(width, height int, snapshot docker.Snapshot, state State)
 		return view
 	}
 
-	return composepage.Render(width, snapshot)
+	return composepage.Render(width, height, snapshot, state.Compose, projectError)
 }
 
 func renderSettingsPage(width, height int, snapshot docker.Snapshot, state State) string {

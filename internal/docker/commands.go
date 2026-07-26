@@ -50,6 +50,14 @@ type NetworkActionMsg struct {
 	Details *NetworkDetails
 }
 
+type ComposeActionMsg struct {
+	Action  ComposeAction
+	Project Project
+	Output  string
+	Err     string
+	Logs    ComposeLogsOptions
+}
+
 func Fetch(service *Service) tea.Cmd {
 	return func() tea.Msg {
 		return SnapshotMsg{
@@ -214,6 +222,33 @@ func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.C
 			Volume: volume,
 			Output: output,
 			Err:    err,
+		}
+	}
+}
+
+func RunComposeAction(service *Service, project Project, action ComposeAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunComposeAction(project, action)
+
+		return ComposeActionMsg{
+			Action:  action,
+			Project: project,
+			Output:  output,
+			Err:     err,
+		}
+	}
+}
+
+func RunComposeLogs(service *Service, project Project, options ComposeLogsOptions) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunComposeLogs(project, options)
+
+		return ComposeActionMsg{
+			Action:  LogsComposeAction,
+			Project: project,
+			Output:  output,
+			Err:     err,
+			Logs:    options,
 		}
 	}
 }

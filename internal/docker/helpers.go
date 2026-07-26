@@ -43,7 +43,12 @@ func decodeJSONLinesFromOutput[T any](stdout string) ([]T, string) {
 }
 
 func runDocker(args ...string) (string, string, error) {
+	return runDockerWithDir("", args...)
+}
+
+func runDockerWithDir(dir string, args ...string) (string, string, error) {
 	cmd := exec.Command("docker", args...)
+	cmd.Dir = strings.TrimSpace(dir)
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer

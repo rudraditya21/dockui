@@ -51,6 +51,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clampImageState()
 		m.clampVolumeState()
 		m.clampNetworkState()
+		m.clampComposeState()
 
 		cmds := []tea.Cmd{
 			docker.Tick(
@@ -76,6 +77,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case docker.NetworkActionMsg:
 		return m, m.applyNetworkAction(msg)
 
+	case docker.ComposeActionMsg:
+		return m, m.applyComposeAction(msg)
+
 	case tea.KeyMsg:
 		if m.Navigation.CurrentPage() == pages.ContainersPage {
 			if cmd, handled := m.handleContainersKey(msg); handled {
@@ -94,6 +98,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.Navigation.CurrentPage() == pages.NetworksPage {
 			if cmd, handled := m.handleNetworksKey(msg); handled {
+				return m, cmd
+			}
+		}
+		if m.Navigation.CurrentPage() == pages.ComposePage {
+			if cmd, handled := m.handleComposeKey(msg); handled {
 				return m, cmd
 			}
 		}
