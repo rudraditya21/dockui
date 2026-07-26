@@ -3,8 +3,6 @@ package pages
 import (
 	"fmt"
 	"strings"
-
-	"github.com/charmbracelet/lipgloss"
 )
 
 func shortID(value string) string {
@@ -59,26 +57,5 @@ func containerListRows(height, total int) int {
 }
 
 func renderContainerBottomArea(width, height int, containerError, actionError string) string {
-	message := strings.TrimSpace(actionError)
-	if message == "" {
-		message = strings.TrimSpace(containerError)
-	}
-	if message == "" {
-		return ""
-	}
-
-	availableLines := maxInt(3, height-(height*3)/4)
-	errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Bold(true)
-	textStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#FCA5A5"))
-
-	lines := []string{
-		errorStyle.Render("Container Error"),
-		errorStyle.Render(strings.Repeat("-", minInt(width, 24))),
-	}
-
-	for _, line := range strings.Split(strings.TrimSpace(message), "\n") {
-		lines = append(lines, textStyle.Render(clipLine(line, width)))
-	}
-
-	return trimBlock(strings.Join(lines, "\n"), availableLines)
+	return renderBottomErrorArea(width, height, "Container Error", actionError, containerError)
 }

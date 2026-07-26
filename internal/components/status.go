@@ -1,4 +1,4 @@
-package pages
+package components
 
 import (
 	"strings"
@@ -6,7 +6,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func renderBottomErrorArea(width, height int, title, primaryMessage, fallbackMessage string) string {
+func RenderBottomErrorArea(width, height int, title, primaryMessage, fallbackMessage string) string {
 	message := strings.TrimSpace(primaryMessage)
 	if message == "" {
 		message = strings.TrimSpace(fallbackMessage)
@@ -15,18 +15,18 @@ func renderBottomErrorArea(width, height int, title, primaryMessage, fallbackMes
 		return ""
 	}
 
-	availableLines := maxInt(3, height-(height*3)/4)
+	availableLines := MaxInt(3, height-(height*3)/4)
 	errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Bold(true)
 	textStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#FCA5A5"))
 
 	lines := []string{
 		errorStyle.Render(title),
-		errorStyle.Render(strings.Repeat("-", minInt(width, 24))),
+		errorStyle.Render(strings.Repeat("-", MinInt(width, 24))),
 	}
 
 	for _, line := range strings.Split(strings.TrimSpace(message), "\n") {
-		lines = append(lines, textStyle.Render(clipLine(line, width)))
+		lines = append(lines, textStyle.Render(ClipLine(line, width)))
 	}
 
-	return trimBlock(strings.Join(lines, "\n"), availableLines)
+	return TrimBlock(strings.Join(lines, "\n"), availableLines)
 }
