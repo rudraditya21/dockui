@@ -8,11 +8,13 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	constants "github.com/rudraditya21/dockui/internal/contants"
 	"github.com/rudraditya21/dockui/internal/metrics"
+	"github.com/rudraditya21/dockui/internal/pages"
 	"github.com/rudraditya21/dockui/internal/styles"
 )
 
 type SidebarItem struct {
 	Title string
+	Page  pages.ID
 }
 
 type model struct {
@@ -30,12 +32,12 @@ func initialModel() model {
 	return model{
 		Metrics: metrics.NewService(),
 		items: []SidebarItem{
-			{"Containers"},
-			{"Images"},
-			{"Volumes"},
-			{"Networks"},
-			{"Compose"},
-			{"Settings"},
+			{"Containers", pages.ContainersPage},
+			{"Images", pages.ImagesPage},
+			{"Volumes", pages.VolumesPage},
+			{"Networks", pages.NetworksPage},
+			{"Compose", pages.ComposePage},
+			{"Settings", pages.SettingsPage},
 		},
 	}
 }
@@ -150,8 +152,8 @@ func (m model) View() string {
 
 	contentWidth := m.width - constants.SidebarWidth
 
-	page := renderPage(
-		m.items[m.selected].Title,
+	page := pages.Render(
+		m.items[m.selected].Page,
 		contentWidth,
 		bodyHeight,
 	)
@@ -173,137 +175,6 @@ func (m model) View() string {
 		body,
 		footer,
 	)
-}
-
-// Page router
-
-func renderPage(page string, width, height int) string {
-
-	switch page {
-
-	case "Containers":
-		return containersPage(width, height)
-
-	case "Images":
-		return imagesPage(width, height)
-
-	case "Volumes":
-		return volumesPage(width, height)
-
-	case "Networks":
-		return networksPage(width, height)
-
-	case "Compose":
-		return composePage(width, height)
-
-	case "Settings":
-		return settingsPage(width, height)
-
-	default:
-		return "Unknown page"
-	}
-}
-
-// Individual page components
-
-func containersPage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Containers\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("Running Containers: 5\n\n")
-
-	b.WriteString("NAME              STATUS\n")
-	b.WriteString("------------------------------\n")
-	b.WriteString("nginx             Running\n")
-	b.WriteString("redis             Running\n")
-	b.WriteString("postgres          Running\n")
-	b.WriteString("backend           Running\n")
-	b.WriteString("frontend          Running\n")
-
-	return b.String()
-}
-
-func imagesPage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Images\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("ubuntu:22.04\n")
-	b.WriteString("golang:1.24\n")
-	b.WriteString("redis:latest\n")
-	b.WriteString("nginx:latest\n")
-
-	return b.String()
-}
-
-func volumesPage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Volumes\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("postgres-data\n")
-	b.WriteString("redis-data\n")
-	b.WriteString("application-storage\n")
-
-	return b.String()
-}
-
-func networksPage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Networks\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("bridge\n")
-	b.WriteString("host\n")
-	b.WriteString("none\n")
-	b.WriteString("backend-network\n")
-
-	return b.String()
-}
-
-func composePage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Docker Compose\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("Projects\n\n")
-	b.WriteString("web-app\n")
-	b.WriteString("monitoring\n")
-	b.WriteString("redis-cluster\n")
-
-	return b.String()
-}
-
-func settingsPage(width, height int) string {
-
-	var b strings.Builder
-
-	b.WriteString("Settings\n")
-	b.WriteString(strings.Repeat("-", width-6))
-	b.WriteString("\n\n")
-
-	b.WriteString("Docker Engine : Connected\n")
-	b.WriteString("Context       : default\n")
-	b.WriteString("Version       : 28.x\n")
-	b.WriteString("Theme         : Dark\n")
-
-	return b.String()
 }
 
 func main() {
