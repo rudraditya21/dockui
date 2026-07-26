@@ -26,7 +26,7 @@ func containerFooterHelp(m Model) string {
 		return "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | / Search | f State filter | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
+	return "↑/↓ Pages | j/k Select | / Search | f State filter | o Sort | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
 }
 
 func imageFooterHelp(m Model) string {

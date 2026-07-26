@@ -64,6 +64,7 @@ type Container struct {
 	Ports         string
 	State         string
 	Status        string
+	CreatedUnix   int64
 	PID           int
 	Networks      string
 	CPU           string

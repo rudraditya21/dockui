@@ -74,11 +74,12 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 	b.WriteString("\n")
 	b.WriteString(clipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d | Selected: %s | Actions: [s] start [x] stop [r] restart [d] remove [l] logs",
+			"Showing %d-%d of %d | Selected: %s | Sort: %s | Actions: [s] start [x] stop [r] restart [d] remove [l] logs",
 			listStart+1,
 			listEnd,
 			len(containers),
 			selected.Name,
+			ContainerSortLabel(state.Containers.SortMode),
 		),
 		innerWidth,
 	))

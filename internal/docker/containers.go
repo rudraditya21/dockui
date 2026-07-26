@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 func (s *Service) containers() ([]Container, string) {
@@ -56,6 +57,7 @@ func (s *Service) containers() ([]Container, string) {
 		}
 
 		if inspect, ok := inspectByID[row.ID]; ok {
+			container.CreatedUnix = inspect.CreatedUnix
 			container.PID = inspect.PID
 			container.Networks = inspect.Networks
 		}
@@ -86,8 +88,9 @@ func (s *Service) inspectContainers(ids []string) (map[string]containerInspect, 
 	}
 
 	var inspections []struct {
-		ID    string `json:"Id"`
-		State struct {
+		ID      string `json:"Id"`
+		Created string `json:"Created"`
+		State   struct {
 			Pid int `json:"Pid"`
 		} `json:"State"`
 		NetworkSettings struct {
@@ -108,8 +111,9 @@ func (s *Service) inspectContainers(ids []string) (map[string]containerInspect, 
 		sort.Strings(networkNames)
 
 		result[shortContainerID(inspection.ID)] = containerInspect{
-			PID:      inspection.State.Pid,
-			Networks: strings.Join(networkNames, ","),
+			CreatedUnix: parseContainerCreatedAt(inspection.Created),
+			PID:         inspection.State.Pid,
+			Networks:    strings.Join(networkNames, ","),
 		}
 	}
 
@@ -146,8 +150,9 @@ func (s *Service) containerStats() (map[string]containerStat, string) {
 }
 
 type containerInspect struct {
-	PID      int
-	Networks string
+	CreatedUnix int64
+	PID         int
+	Networks    string
 }
 
 type containerStat struct {
@@ -156,4 +161,21 @@ type containerStat struct {
 	MemoryPercent string
 	DiskIO        string
 	NetworkIO     string
+}
+
+func parseContainerCreatedAt(value string) int64 {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0
+	}
+
+	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
+		return parsed.Unix()
+	}
+
+	if parsed, err := time.Parse(time.RFC3339, value); err == nil {
+		return parsed.Unix()
+	}
+
+	return 0
 }

@@ -51,6 +51,12 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.clearContainerLogs()
 		m.clampContainerState()
 		return nil, true
+	case "o":
+		m.Pages.Containers.SortMode = pages.NextContainerSortMode(m.Pages.Containers.SortMode)
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		m.clampContainerState()
+		return nil, true
 	case "s":
 		return m.runContainerAction(docker.StartContainerAction), true
 	case "x":

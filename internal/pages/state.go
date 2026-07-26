@@ -23,6 +23,7 @@ type ContainerState struct {
 	LogScroll     int
 	Search        SearchState
 	StatusFilter  string
+	SortMode      string
 }
 
 type ImageState struct {
