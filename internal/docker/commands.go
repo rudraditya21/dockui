@@ -38,6 +38,7 @@ type VolumeActionMsg struct {
 	Targets []string
 	Output  string
 	Err     string
+	Details *VolumeDetails
 }
 
 type NetworkActionMsg struct {
@@ -46,6 +47,7 @@ type NetworkActionMsg struct {
 	Target  string
 	Output  string
 	Err     string
+	Details *NetworkDetails
 }
 
 func Fetch(service *Service) tea.Cmd {
@@ -234,6 +236,23 @@ func RunBulkVolumeAction(service *Service, volumes []string, action VolumeAction
 	}
 }
 
+func RunVolumeInspect(service *Service, volume string) tea.Cmd {
+	return func() tea.Msg {
+		details, err := service.RunVolumeInspect(volume)
+
+		msg := VolumeActionMsg{
+			Action: InspectVolumeAction,
+			Volume: volume,
+			Err:    err,
+		}
+		if err == "" {
+			msg.Details = &details
+		}
+
+		return msg
+	}
+}
+
 func RunNetworkAction(service *Service, network, target string, action NetworkAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunNetworkAction(network, target, action)
@@ -245,5 +264,22 @@ func RunNetworkAction(service *Service, network, target string, action NetworkAc
 			Output:  output,
 			Err:     err,
 		}
+	}
+}
+
+func RunNetworkInspect(service *Service, network string) tea.Cmd {
+	return func() tea.Msg {
+		details, err := service.RunNetworkInspect(network)
+
+		msg := NetworkActionMsg{
+			Action:  InspectNetworkAction,
+			Network: network,
+			Err:     err,
+		}
+		if err == "" {
+			msg.Details = &details
+		}
+
+		return msg
 	}
 }

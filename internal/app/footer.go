@@ -70,6 +70,9 @@ func imageFooterHelp(m Model) string {
 }
 
 func volumeFooterHelp(m Model) string {
+	if m.Pages.Volumes.InspectOpen {
+		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+	}
 	if m.Pages.Volumes.PendingRemove {
 		return "↑/↓ Pages | y Confirm delete | esc Cancel | q Quit"
 	}
@@ -77,12 +80,12 @@ func volumeFooterHelp(m Model) string {
 		return "↑/↓ Pages | y Confirm bulk delete | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
+	return "↑/↓ Pages | j/k Select | i Inspect | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
 }
 
 func networkFooterHelp(m Model) string {
 	if m.Pages.Networks.InspectOpen {
-		return "↑/↓ Pages | w/s Scroll inspect | i Reload inspect | esc Close inspect | q Quit"
+		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
 	if m.Pages.Networks.Prompt.Active {
 		return "Type input | enter Apply | esc Cancel | ctrl+c Quit"

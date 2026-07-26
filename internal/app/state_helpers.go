@@ -101,11 +101,18 @@ func (m *Model) clearVolumeFeedback() {
 	m.Pages.Volumes.LastError = ""
 }
 
+func (m *Model) clearVolumeInspect() {
+	m.Pages.Volumes.InspectOpen = false
+	m.Pages.Volumes.InspectVolume = ""
+	m.Pages.Volumes.InspectScroll = 0
+	m.Pages.Volumes.Details = docker.VolumeDetails{}
+}
+
 func (m *Model) clearNetworkInspect() {
 	m.Pages.Networks.InspectOpen = false
 	m.Pages.Networks.InspectNetwork = ""
-	m.Pages.Networks.InspectOutput = ""
 	m.Pages.Networks.InspectScroll = 0
+	m.Pages.Networks.Details = docker.NetworkDetails{}
 }
 
 func (m *Model) clearNetworkFeedback() {
@@ -222,6 +229,18 @@ func (m *Model) applyVolumeActionSuccess(msg docker.VolumeActionMsg) {
 	m.Pages.Volumes.LastError = ""
 	m.Pages.Volumes.PendingBulkRemove = false
 
+	if msg.Action == docker.InspectVolumeAction {
+		m.Pages.Volumes.InspectOpen = true
+		m.Pages.Volumes.InspectVolume = msg.Volume
+		m.Pages.Volumes.InspectScroll = 0
+		if msg.Details != nil {
+			m.Pages.Volumes.Details = *msg.Details
+		}
+		m.Pages.Volumes.LastAction = fmt.Sprintf("loaded details for %s", msg.Volume)
+		return
+	}
+
+	m.clearVolumeInspect()
 	if len(msg.Targets) > 0 {
 		m.Pages.Volumes.Marked = nil
 	}
@@ -235,9 +254,11 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 	if msg.Action == docker.InspectNetworkAction {
 		m.Pages.Networks.InspectOpen = true
 		m.Pages.Networks.InspectNetwork = msg.Network
-		m.Pages.Networks.InspectOutput = msg.Output
 		m.Pages.Networks.InspectScroll = 0
-		m.Pages.Networks.LastAction = fmt.Sprintf("loaded inspect for %s", msg.Network)
+		if msg.Details != nil {
+			m.Pages.Networks.Details = *msg.Details
+		}
+		m.Pages.Networks.LastAction = fmt.Sprintf("loaded details for %s", msg.Network)
 		return
 	}
 

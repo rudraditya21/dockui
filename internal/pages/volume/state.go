@@ -1,5 +1,7 @@
 package volume
 
+import "github.com/rudraditya21/dockui/internal/docker"
+
 type State struct {
 	Selected          int
 	Busy              bool
@@ -8,4 +10,8 @@ type State struct {
 	PendingBulkRemove bool
 	LastAction        string
 	LastError         string
+	InspectOpen       bool
+	InspectVolume     string
+	InspectScroll     int
+	Details           docker.VolumeDetails
 }

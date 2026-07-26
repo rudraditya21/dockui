@@ -10,8 +10,8 @@ type State struct {
 	LastError      string
 	InspectOpen    bool
 	InspectNetwork string
-	InspectOutput  string
 	InspectScroll  int
+	Details        docker.NetworkDetails
 	Prompt         PromptState
 }
 

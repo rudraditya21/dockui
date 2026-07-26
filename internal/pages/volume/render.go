@@ -49,6 +49,9 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	}
 	listStart, listEnd := components.Window(len(snapshot.Volumes), selectedIndex, listRows)
 	selected := snapshot.Volumes[selectedIndex]
+	if state.InspectOpen {
+		return renderWithVolumeError(RenderInspect(width, height, selected, state), innerWidth, height, state.LastError, volumeError)
+	}
 
 	b.WriteString(components.Section("Volumes", innerWidth))
 	b.WriteString(fmt.Sprintf("Total Volumes: %d\n\n", len(snapshot.Volumes)))
@@ -123,6 +126,16 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	}
 
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
+	return components.TrimBlock(topBlock+"\n"+bottom, height)
+}
+
+func renderWithVolumeError(top string, innerWidth, height int, actionError, pageError string) string {
+	bottom := components.RenderBottomErrorArea(innerWidth, height, "Volume Error", actionError, pageError)
+	if bottom == "" {
+		return components.TrimBlock(top, height)
+	}
+
+	topBlock := components.TrimBlock(top, components.MaxInt(1, (height*3)/4))
 	return components.TrimBlock(topBlock+"\n"+bottom, height)
 }
 

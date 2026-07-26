@@ -143,11 +143,42 @@ type Volume struct {
 	UsageSource        string
 }
 
+type VolumeDetails struct {
+	Name               string
+	Driver             string
+	Scope              string
+	CreatedAt          string
+	Mountpoint         string
+	Size               string
+	UsageSource        string
+	AttachedContainers []string
+	Labels             []string
+	Options            []string
+}
+
 type Network struct {
 	ID     string
 	Name   string
 	Driver string
 	Scope  string
+}
+
+type NetworkDetails struct {
+	ID         string
+	Name       string
+	Driver     string
+	Scope      string
+	CreatedAt  string
+	Internal   bool
+	Attachable bool
+	Ingress    bool
+	EnableIPv6 bool
+	Labels     []string
+	Options    []string
+	Subnets    []string
+	Gateways   []string
+	Containers []string
+	Peers      []string
 }
 
 type Project struct {
@@ -197,7 +228,8 @@ const (
 type VolumeAction string
 
 const (
-	RemoveVolumeAction VolumeAction = "remove"
+	InspectVolumeAction VolumeAction = "inspect"
+	RemoveVolumeAction  VolumeAction = "remove"
 )
 
 type NetworkAction string

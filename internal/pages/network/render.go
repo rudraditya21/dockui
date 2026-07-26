@@ -9,10 +9,6 @@ import (
 )
 
 func Render(width, height int, snapshot docker.Snapshot, state State, networkError string) string {
-	if state.InspectOpen {
-		return renderInspect(width, height, state, networkError)
-	}
-
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
 	networks := OrderedNetworks(snapshot.Networks)
@@ -36,6 +32,9 @@ func Render(width, height int, snapshot docker.Snapshot, state State, networkErr
 	}
 
 	selected := networks[selectedIndex]
+	if state.InspectOpen {
+		return renderWithNetworkError(RenderInspect(width, height, selected, state), innerWidth, height, state.LastError, networkError)
+	}
 	nameWidth := 24
 	typeWidth := 10
 	driverWidth := 18
@@ -119,47 +118,6 @@ func Render(width, height int, snapshot docker.Snapshot, state State, networkErr
 	return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
 }
 
-func renderInspect(width, height int, state State, networkError string) string {
-	var b strings.Builder
-	innerWidth := components.MaxInt(24, width-4)
-
-	lines := strings.Split(strings.TrimSpace(state.InspectOutput), "\n")
-	if len(lines) == 1 && lines[0] == "" {
-		lines = []string{"No inspect output."}
-	}
-
-	visibleRows := components.MaxInt(4, height-7)
-	start, end := scrollWindow(len(lines), state.InspectScroll, visibleRows)
-
-	b.WriteString(components.Section("Network Inspect", innerWidth))
-	b.WriteString(components.ClipLine(
-		fmt.Sprintf(
-			"Network: %s | Showing %d-%d of %d | [w/s] scroll [i] reload [esc] close",
-			state.InspectNetwork,
-			start+1,
-			end,
-			len(lines),
-		),
-		innerWidth,
-	))
-	b.WriteString("\n\n")
-
-	if start > 0 {
-		b.WriteString("... more above ...\n")
-	}
-
-	for _, line := range lines[start:end] {
-		b.WriteString(components.ClipLine(line, innerWidth))
-		b.WriteString("\n")
-	}
-
-	if end < len(lines) {
-		b.WriteString("... more below ...\n")
-	}
-
-	return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
-}
-
 func writePromptOrRemove(builder *strings.Builder, width int, state State, networkName string) {
 	switch {
 	case state.Prompt.Active:
@@ -224,22 +182,4 @@ func renderWithNetworkError(top string, innerWidth, height int, actionError, pag
 
 	topBlock := components.TrimBlock(top, components.MaxInt(1, (height*3)/4))
 	return components.TrimBlock(topBlock+"\n"+bottom, height)
-}
-
-func scrollWindow(total, offset, visible int) (int, int) {
-	if total <= 0 {
-		return 0, 0
-	}
-	if visible <= 0 || visible >= total {
-		return 0, total
-	}
-	if offset < 0 {
-		offset = 0
-	}
-	maxStart := total - visible
-	if offset > maxStart {
-		offset = maxStart
-	}
-
-	return offset, offset + visible
 }

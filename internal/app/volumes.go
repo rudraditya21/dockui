@@ -7,6 +7,26 @@ import (
 )
 
 func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	if m.Pages.Volumes.InspectOpen {
+		switch msg.String() {
+		case "w":
+			if m.Pages.Volumes.InspectScroll > 0 {
+				m.Pages.Volumes.InspectScroll--
+			}
+			return nil, true
+		case "s":
+			m.Pages.Volumes.InspectScroll++
+			return nil, true
+		case "i":
+			return m.runVolumeInspect(), true
+		case "esc":
+			m.clearVolumeInspect()
+			return nil, true
+		}
+
+		return nil, false
+	}
+
 	switch msg.String() {
 	case "j":
 		m.moveVolumeSelection(1)
@@ -14,6 +34,8 @@ func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "k":
 		m.moveVolumeSelection(-1)
 		return nil, true
+	case "i":
+		return m.runVolumeInspect(), true
 	case " ":
 		m.toggleVolumeMark()
 		return nil, true
@@ -51,6 +73,7 @@ func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		}
 	case "esc":
 		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
 		return nil, true
 	}
 
@@ -62,6 +85,7 @@ func (m *Model) moveVolumeSelection(delta int) {
 	m.Pages.Volumes.Selected = moveSelection(m.Pages.Volumes.Selected, count, delta)
 	m.Pages.Volumes.PendingRemove = false
 	m.Pages.Volumes.PendingBulkRemove = false
+	m.clearVolumeInspect()
 }
 
 func (m *Model) runVolumeAction(action docker.VolumeAction) tea.Cmd {
@@ -79,8 +103,28 @@ func (m *Model) runVolumeAction(action docker.VolumeAction) tea.Cmd {
 	m.Pages.Volumes.PendingRemove = false
 	m.Pages.Volumes.LastAction = ""
 	m.Pages.Volumes.LastError = ""
+	m.clearVolumeInspect()
 
 	return docker.RunVolumeAction(m.Docker, volume.Name, action)
+}
+
+func (m *Model) runVolumeInspect() tea.Cmd {
+	if m.Pages.Volumes.Busy {
+		return nil
+	}
+
+	volume := m.selectedVolume()
+	if volume == nil {
+		m.setVolumeActionError("no volume selected")
+		return nil
+	}
+
+	m.Pages.Volumes.Busy = true
+	m.Pages.Volumes.PendingRemove = false
+	m.Pages.Volumes.LastAction = ""
+	m.Pages.Volumes.LastError = ""
+
+	return docker.RunVolumeInspect(m.Docker, volume.Name)
 }
 
 func (m *Model) runMarkedVolumeAction(action docker.VolumeAction) tea.Cmd {
@@ -99,6 +143,7 @@ func (m *Model) runMarkedVolumeAction(action docker.VolumeAction) tea.Cmd {
 	m.Pages.Volumes.PendingBulkRemove = false
 	m.Pages.Volumes.LastAction = ""
 	m.Pages.Volumes.LastError = ""
+	m.clearVolumeInspect()
 
 	return docker.RunBulkVolumeAction(m.Docker, targets, action)
 }
@@ -122,10 +167,24 @@ func (m *Model) clampVolumeState() {
 	m.Pages.Volumes.Selected = clampSelection(m.Pages.Volumes.Selected, count)
 	if count == 0 {
 		m.Pages.Volumes.PendingRemove = false
+		m.clearVolumeInspect()
 		return
 	}
 	if len(m.Pages.Volumes.Marked) == 0 {
 		m.Pages.Volumes.PendingBulkRemove = false
+	}
+
+	if m.Pages.Volumes.InspectOpen && m.Pages.Volumes.InspectVolume != "" {
+		found := false
+		for _, volume := range m.Snapshot.Volumes {
+			if volume.Name == m.Pages.Volumes.InspectVolume {
+				found = true
+				break
+			}
+		}
+		if !found {
+			m.clearVolumeInspect()
+		}
 	}
 }
 
@@ -137,9 +196,16 @@ func (m *Model) applyVolumeAction(msg docker.VolumeActionMsg) tea.Cmd {
 		if msg.Output != "" {
 			m.Pages.Volumes.LastAction = msg.Output
 		}
-		return docker.Fetch(m.Docker)
+		if msg.Action != docker.InspectVolumeAction {
+			return docker.Fetch(m.Docker)
+		}
+		return nil
 	}
 
 	m.applyVolumeActionSuccess(msg)
-	return docker.Fetch(m.Docker)
+	if msg.Action != docker.InspectVolumeAction {
+		return docker.Fetch(m.Docker)
+	}
+
+	return nil
 }

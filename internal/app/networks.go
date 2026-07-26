@@ -139,6 +139,10 @@ func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea
 	m.Pages.Networks.LastAction = ""
 	m.Pages.Networks.LastError = ""
 
+	if action == docker.InspectNetworkAction {
+		return docker.RunNetworkInspect(m.Docker, networkName)
+	}
+
 	return docker.RunNetworkAction(m.Docker, networkName, target, action)
 }
 
@@ -183,6 +187,9 @@ func (m *Model) applyNetworkAction(msg docker.NetworkActionMsg) tea.Cmd {
 
 	if msg.Err != "" {
 		m.setNetworkActionError(msg.Err)
+		if msg.Action != docker.InspectNetworkAction {
+			return docker.Fetch(m.Docker)
+		}
 		return nil
 	}
 

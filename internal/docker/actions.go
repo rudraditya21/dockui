@@ -111,6 +111,12 @@ func (s *Service) RunBulkImageAction(images []string, action ImageAction) (strin
 
 func (s *Service) RunVolumeAction(volume string, action VolumeAction) (string, string) {
 	switch action {
+	case InspectVolumeAction:
+		details, err := s.RunVolumeInspect(volume)
+		if err != "" {
+			return "", err
+		}
+		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveVolumeAction:
 		return runContainerMutation("volume", "rm", volume)
 	default:
@@ -139,12 +145,12 @@ func (s *Service) RunNetworkAction(network, target string, action NetworkAction)
 
 		return fmt.Sprintf("created network %s", target), ""
 	case InspectNetworkAction:
-		stdout, stderr, err := runDocker("network", "inspect", network)
-		if err != nil {
-			return "", formatCommandError("docker network inspect", stderr, err)
+		details, err := s.RunNetworkInspect(network)
+		if err != "" {
+			return "", err
 		}
 
-		return strings.TrimSpace(stdout), ""
+		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveNetworkAction:
 		_, stderr, err := runDocker("network", "rm", network)
 		if err != nil {
