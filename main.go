@@ -2,27 +2,21 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	constants "github.com/rudraditya21/dockui/internal/contants"
 	"github.com/rudraditya21/dockui/internal/metrics"
+	"github.com/rudraditya21/dockui/internal/navigation"
 	"github.com/rudraditya21/dockui/internal/pages"
 	"github.com/rudraditya21/dockui/internal/styles"
 )
-
-type SidebarItem struct {
-	Title string
-	Page  pages.ID
-}
 
 type model struct {
 	width  int
 	height int
 
-	items    []SidebarItem
-	selected int
+	Navigation navigation.Navigation
 
 	Metrics *metrics.Service
 	Stats   metrics.Stats
@@ -30,15 +24,8 @@ type model struct {
 
 func initialModel() model {
 	return model{
-		Metrics: metrics.NewService(),
-		items: []SidebarItem{
-			{"Containers", pages.ContainersPage},
-			{"Images", pages.ImagesPage},
-			{"Volumes", pages.VolumesPage},
-			{"Networks", pages.NetworksPage},
-			{"Compose", pages.ComposePage},
-			{"Settings", pages.SettingsPage},
-		},
+		Navigation: navigation.New(),
+		Metrics:    metrics.NewService(),
 	}
 }
 
@@ -71,20 +58,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 
 		case "up":
-			if m.selected > 0 {
-				m.selected--
-			}
+			m.Navigation.MoveUp()
 
 		case "down":
-			if m.selected < len(m.items)-1 {
-				m.selected++
-			}
+			m.Navigation.MoveDown()
 
 		case "home":
-			m.selected = 0
-
-		case "end":
-			m.selected = len(m.items) - 1
+			m.Navigation.Home()
 		}
 	}
 
@@ -122,38 +102,12 @@ func (m model) View() string {
 
 	bodyHeight := m.height - headerHeight - footerHeight
 
-	// Sidebar
-
-	var sidebarBuilder strings.Builder
-
-	sidebarBuilder.WriteString("Navigation\n\n")
-
-	for i, item := range m.items {
-
-		if i == m.selected {
-			sidebarBuilder.WriteString(
-				styles.SelectedItem.Render("> " + item.Title),
-			)
-		} else {
-			sidebarBuilder.WriteString(
-				styles.Item.Render("  " + item.Title),
-			)
-		}
-
-		sidebarBuilder.WriteRune('\n')
-	}
-
-	sidebar := styles.Sidebar.
-		Width(constants.SidebarWidth).
-		Height(bodyHeight).
-		Render(sidebarBuilder.String())
-
-	// Main content
+	sidebar := m.Navigation.View(bodyHeight)
 
 	contentWidth := m.width - constants.SidebarWidth
 
 	page := pages.Render(
-		m.items[m.selected].Page,
+		m.Navigation.CurrentPage(),
 		contentWidth,
 		bodyHeight,
 	)
