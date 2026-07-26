@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"sort"
 	"strings"
 )
 
@@ -35,10 +36,9 @@ func (s *Service) Snapshot() Snapshot {
 	}
 
 	containers, err := s.containers()
+	snapshot.Containers = containers
 	if err != "" {
 		snapshot.Errors.Containers = err
-	} else {
-		snapshot.Containers = containers
 	}
 
 	images, err := s.images()
@@ -137,6 +137,7 @@ func (s *Service) containers() ([]Container, string) {
 		ID     string `json:"ID"`
 		Names  string `json:"Names"`
 		Image  string `json:"Image"`
+		Ports  string `json:"Ports"`
 		State  string `json:"State"`
 		Status string `json:"Status"`
 	}
@@ -146,19 +147,143 @@ func (s *Service) containers() ([]Container, string) {
 		return nil, err
 	}
 
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+
+	inspectByID, inspectErr := s.inspectContainers(ids)
+	statsByID, statsErr := s.containerStats()
+
+	warnings := make([]string, 0, 2)
+	if inspectErr != "" {
+		warnings = append(warnings, inspectErr)
+	}
+	if statsErr != "" {
+		warnings = append(warnings, statsErr)
+	}
+
 	containers := make([]Container, 0, len(rows))
 	for i := len(rows) - 1; i >= 0; i-- {
 		row := rows[i]
+		container := Container{
+			ID:            row.ID,
+			Name:          row.Names,
+			Image:         row.Image,
+			Ports:         row.Ports,
+			State:         row.State,
+			Status:        row.Status,
+			CPU:           "-",
+			Memory:        "-",
+			MemoryPercent: "-",
+			DiskIO:        "-",
+			NetworkIO:     "-",
+		}
+
+		if inspect, ok := inspectByID[row.ID]; ok {
+			container.PID = inspect.PID
+			container.Networks = inspect.Networks
+		}
+
+		if stats, ok := statsByID[row.ID]; ok {
+			container.CPU = fallbackMetric(stats.CPU, "-")
+			container.Memory = fallbackMetric(stats.Memory, "-")
+			container.MemoryPercent = fallbackMetric(stats.MemoryPercent, "-")
+			container.DiskIO = fallbackMetric(stats.DiskIO, "-")
+			container.NetworkIO = fallbackMetric(stats.NetworkIO, "-")
+		}
+
 		containers = append(containers, Container{
-			ID:     row.ID,
-			Name:   row.Names,
-			Image:  row.Image,
-			State:  row.State,
-			Status: row.Status,
+			ID:            container.ID,
+			Name:          container.Name,
+			Image:         container.Image,
+			Ports:         container.Ports,
+			State:         container.State,
+			Status:        container.Status,
+			PID:           container.PID,
+			Networks:      container.Networks,
+			CPU:           container.CPU,
+			Memory:        container.Memory,
+			MemoryPercent: container.MemoryPercent,
+			DiskIO:        container.DiskIO,
+			NetworkIO:     container.NetworkIO,
 		})
 	}
 
-	return containers, ""
+	return containers, strings.Join(warnings, "\n")
+}
+
+func (s *Service) inspectContainers(ids []string) (map[string]containerInspect, string) {
+	if len(ids) == 0 {
+		return map[string]containerInspect{}, ""
+	}
+
+	args := []string{"inspect"}
+	args = append(args, ids...)
+
+	stdout, stderr, err := runDocker(args...)
+	if err != nil {
+		return nil, formatCommandError("docker inspect", stderr, err)
+	}
+
+	var inspections []struct {
+		ID    string `json:"Id"`
+		State struct {
+			Pid int `json:"Pid"`
+		} `json:"State"`
+		NetworkSettings struct {
+			Networks map[string]struct{} `json:"Networks"`
+		} `json:"NetworkSettings"`
+	}
+
+	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
+		return nil, fmt.Sprintf("parse docker inspect output: %v", parseErr)
+	}
+
+	result := make(map[string]containerInspect, len(inspections))
+	for _, inspection := range inspections {
+		networkNames := make([]string, 0, len(inspection.NetworkSettings.Networks))
+		for name := range inspection.NetworkSettings.Networks {
+			networkNames = append(networkNames, name)
+		}
+		sort.Strings(networkNames)
+
+		result[shortContainerID(inspection.ID)] = containerInspect{
+			PID:      inspection.State.Pid,
+			Networks: strings.Join(networkNames, ","),
+		}
+	}
+
+	return result, ""
+}
+
+func (s *Service) containerStats() (map[string]containerStat, string) {
+	type statsRow struct {
+		ID       string `json:"ID"`
+		CPUPerc  string `json:"CPUPerc"`
+		MemUsage string `json:"MemUsage"`
+		MemPerc  string `json:"MemPerc"`
+		NetIO    string `json:"NetIO"`
+		BlockIO  string `json:"BlockIO"`
+	}
+
+	rows, err := decodeJSONLines[statsRow]("stats", "--no-stream", "--format", "{{json .}}")
+	if err != "" {
+		return nil, err
+	}
+
+	result := make(map[string]containerStat, len(rows))
+	for _, row := range rows {
+		result[row.ID] = containerStat{
+			CPU:           strings.TrimSpace(row.CPUPerc),
+			Memory:        strings.TrimSpace(row.MemUsage),
+			MemoryPercent: strings.TrimSpace(row.MemPerc),
+			DiskIO:        strings.TrimSpace(row.BlockIO),
+			NetworkIO:     strings.TrimSpace(row.NetIO),
+		}
+	}
+
+	return result, ""
 }
 
 func (s *Service) images() ([]Image, string) {
@@ -327,4 +452,35 @@ func runContainerMutation(args ...string) (string, string) {
 	}
 
 	return output, ""
+}
+
+type containerInspect struct {
+	PID      int
+	Networks string
+}
+
+type containerStat struct {
+	CPU           string
+	Memory        string
+	MemoryPercent string
+	DiskIO        string
+	NetworkIO     string
+}
+
+func shortContainerID(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) <= 12 {
+		return value
+	}
+
+	return value[:12]
+}
+
+func fallbackMetric(value, fallback string) string {
+	value = strings.TrimSpace(value)
+	if value == "" || value == "--" {
+		return fallback
+	}
+
+	return value
 }

@@ -11,7 +11,8 @@ import (
 type Containers struct{}
 
 func (Containers) Render(width, height int, snapshot docker.Snapshot, state State) string {
-	if err := firstError(snapshot.Errors.Containers, snapshot.Errors.General); err != "" {
+	containerError := firstError(snapshot.Errors.Containers, snapshot.Errors.General)
+	if err := containerError; err != "" && len(snapshot.Containers) == 0 {
 		return pageError("Containers", err, width)
 	}
 
@@ -34,42 +35,62 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 		return renderContainerLogsView(width, height, selected, state)
 	}
 
+	innerWidth := maxInt(24, width-4)
 	nameWidth := 16
-	imageWidth := 20
+	imageWidth := 12
 	idWidth := 12
-	stateWidth := 10
-	statusWidth := maxInt(16, width-nameWidth-imageWidth-idWidth-stateWidth-12)
+	portsWidth := 14
+	pidWidth := 6
+	networksWidth := 10
+	cpuWidth := 8
+	memWidth := 12
+	memPctWidth := 8
+	diskIOWidth := 12
+	netIOWidth := 12
+	stateWidth := 8
+	statusWidth := maxInt(12, width-nameWidth-imageWidth-idWidth-pidWidth-networksWidth-cpuWidth-memWidth-memPctWidth-diskIOWidth-netIOWidth-stateWidth-39)
 	listRows := containerListRows(height, len(snapshot.Containers))
 	listStart, listEnd := containerWindow(len(snapshot.Containers), selectedIndex, listRows)
 
-	b.WriteString(section("Containers", width))
+	b.WriteString(section("Containers", innerWidth))
 	b.WriteString(fmt.Sprintf("Total Containers: %d\n\n", len(snapshot.Containers)))
-	b.WriteString(
+	b.WriteString(clipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d  |  Selected: %s  |  Actions: [s] start [x] stop [r] restart [d] remove [l] logs\n\n",
+			"Showing %d-%d of %d | Selected: %s | Actions: [s] start [x] stop [r] restart [d] remove [l] logs",
 			listStart+1,
 			listEnd,
 			len(snapshot.Containers),
 			selected.Name,
 		),
-	)
+		innerWidth,
+	))
+	b.WriteString("\n\n")
 
-	b.WriteString(
-		fmt.Sprintf(
-			"%s %s %s %s %s %s\n",
-			fit("", 2),
-			fit("NAME", nameWidth),
-			fit("IMAGE", imageWidth),
-			fit("ID", idWidth),
-			fit("STATE", stateWidth),
-			fit("STATUS", statusWidth),
-		),
-	)
-	b.WriteString(strings.Repeat("-", minInt(width-2, nameWidth+imageWidth+idWidth+stateWidth+statusWidth+6)))
+	headerCells := []string{
+		fit("", 2),
+		fit("NAME", nameWidth),
+		fit("IMAGE", imageWidth),
+		fit("ID", idWidth),
+		fit("PORTS", portsWidth),
+		fit("PID", pidWidth),
+		fit("NETWORKS", networksWidth),
+		fit("CPU(%)", cpuWidth),
+		fit("MEMORY", memWidth),
+		fit("MEM(%)", memPctWidth),
+		fit("DISK I/O", diskIOWidth),
+		fit("NET I/O", netIOWidth),
+		fit("STATE", stateWidth),
+		fit("STATUS", statusWidth),
+	}
+	headerLine := strings.Join(headerCells, " | ")
+	b.WriteString(clipLine(headerLine, innerWidth))
+	b.WriteString("\n")
+	b.WriteString(strings.Repeat("-", minInt(innerWidth, len([]rune(headerLine)))))
 	b.WriteString("\n")
 
 	if listStart > 0 {
-		b.WriteString("  ... more above ...\n")
+		b.WriteString(clipLine("... more above ...", innerWidth))
+		b.WriteString("\n")
 	}
 
 	for i := listStart; i < listEnd; i++ {
@@ -84,29 +105,44 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 			pointer = "> "
 		}
 
-		b.WriteString(
-			fmt.Sprintf(
-				"%s%s %s %s %s %s\n",
-				pointer,
-				fit(container.Name, nameWidth),
-				fit(container.Image, imageWidth),
-				fit(shortID(container.ID), idWidth),
-				colorState(fit(containerState(container), stateWidth), containerState(container)),
-				fit(status, statusWidth),
-			),
-		)
+		rowCells := []string{
+			fit(pointer, 2),
+			fit(container.Name, nameWidth),
+			fit(container.Image, imageWidth),
+			fit(shortID(container.ID), idWidth),
+			fit(fallbackText(container.Ports, "-"), portsWidth),
+			fit(formatContainerPID(container.PID), pidWidth),
+			fit(fallbackText(container.Networks, "-"), networksWidth),
+			fit(fallbackText(container.CPU, "-"), cpuWidth),
+			fit(fallbackText(container.Memory, "-"), memWidth),
+			fit(fallbackText(container.MemoryPercent, "-"), memPctWidth),
+			fit(fallbackText(container.DiskIO, "-"), diskIOWidth),
+			fit(fallbackText(container.NetworkIO, "-"), netIOWidth),
+			colorState(fit(containerState(container), stateWidth), containerState(container)),
+			fit(status, statusWidth),
+		}
+		b.WriteString(clipLine(strings.Join(rowCells, " | "), innerWidth))
+		b.WriteString("\n")
 	}
 
 	if listEnd < len(snapshot.Containers) {
-		b.WriteString("  ... more below ...\n")
+		b.WriteString(clipLine("... more below ...", innerWidth))
+		b.WriteString("\n")
 	}
 
 	if state.Containers.PendingRemove {
 		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.\n", selected.Name))
+		b.WriteString(clipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
+		b.WriteString("\n")
 	}
 
-	return trimBlock(b.String(), height)
+	topBlock := trimBlock(b.String(), maxInt(1, (height*3)/4))
+	bottom := renderContainerBottomArea(innerWidth, height, containerError, state.Containers.LastError)
+	if bottom == "" {
+		return trimBlock(topBlock, height)
+	}
+
+	return trimBlock(topBlock+"\n"+bottom, height)
 }
 
 func shortID(value string) string {
@@ -116,6 +152,14 @@ func shortID(value string) string {
 	}
 
 	return value[:12]
+}
+
+func formatContainerPID(pid int) string {
+	if pid <= 0 {
+		return "-"
+	}
+
+	return fmt.Sprintf("%d", pid)
 }
 
 func containerState(container docker.Container) string {
@@ -231,6 +275,31 @@ func containerLogsMeta(selected docker.Container, logStart, logEnd, total int) s
 	)
 }
 
+func renderContainerBottomArea(width, height int, containerError, actionError string) string {
+	message := strings.TrimSpace(actionError)
+	if message == "" {
+		message = strings.TrimSpace(containerError)
+	}
+	if message == "" {
+		return ""
+	}
+
+	availableLines := maxInt(3, height-(height*3)/4)
+	errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Bold(true)
+	textStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#FCA5A5"))
+
+	lines := []string{
+		errorStyle.Render("Container Error"),
+		errorStyle.Render(strings.Repeat("-", minInt(width, 24))),
+	}
+
+	for _, line := range strings.Split(strings.TrimSpace(message), "\n") {
+		lines = append(lines, textStyle.Render(clipLine(line, width)))
+	}
+
+	return trimBlock(strings.Join(lines, "\n"), availableLines)
+}
+
 func containerWindow(total, selected, visible int) (int, int) {
 	if total <= 0 {
 		return 0, 0
@@ -255,7 +324,7 @@ func containerWindow(total, selected, visible int) (int, int) {
 }
 
 func containerListRows(height, total int) int {
-	rows := height - 7
+	rows := (height*3)/4 - 7
 	if rows < 4 {
 		rows = 4
 	}

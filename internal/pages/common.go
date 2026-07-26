@@ -3,6 +3,7 @@ package pages
 import (
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
@@ -122,4 +123,12 @@ func trimBlock(value string, maxLines int) string {
 	}
 
 	return strings.Join(lines[:maxLines], "\n")
+}
+
+func clipLine(value string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+
+	return ansi.Truncate(value, width, "")
 }

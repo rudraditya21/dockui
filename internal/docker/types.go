@@ -17,11 +17,19 @@ type Errors struct {
 }
 
 type Container struct {
-	ID     string
-	Name   string
-	Image  string
-	State  string
-	Status string
+	ID            string
+	Name          string
+	Image         string
+	Ports         string
+	State         string
+	Status        string
+	PID           int
+	Networks      string
+	CPU           string
+	Memory        string
+	MemoryPercent string
+	DiskIO        string
+	NetworkIO     string
 }
 
 type Image struct {
