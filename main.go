@@ -3,47 +3,12 @@ package main
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/mem"
-)
-
-const sidebarWidth = 24
-
-var (
-	headerStyle = lipgloss.NewStyle().
-			Background(lipgloss.Color("#2563EB")).
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Bold(true).
-			Padding(0, 1)
-
-	sidebarStyle = lipgloss.NewStyle().
-			Background(lipgloss.Color("#1E293B")).
-			Foreground(lipgloss.Color("#E2E8F0")).
-			Padding(1, 1)
-
-	contentStyle = lipgloss.NewStyle().
-			Background(lipgloss.Color("#0F172A")).
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Padding(1, 2)
-
-	footerStyle = lipgloss.NewStyle().
-			Background(lipgloss.Color("#334155")).
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Padding(0, 1)
-
-	selectedItemStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#FFFFFF")).
-				Background(lipgloss.Color("#2563EB")).
-				Bold(true).
-				PaddingLeft(1)
-
-	itemStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#CBD5E1")).
-			PaddingLeft(1)
+	constants "github.com/rudraditya21/dockui/internal/contants"
+	"github.com/rudraditya21/dockui/internal/metrics"
+	"github.com/rudraditya21/dockui/internal/styles"
 )
 
 type SidebarItem struct {
@@ -57,31 +22,13 @@ type model struct {
 	items    []SidebarItem
 	selected int
 
-	cpuUsage    float64
-	memoryUsed  uint64
-	memoryTotal uint64
-}
-
-type statsMsg struct {
-	cpu      float64
-	memUsed  uint64
-	memTotal uint64
-}
-
-func fetchStats() tea.Cmd {
-	return func() tea.Msg {
-		cpu, _ := cpu.Percent(0, false)
-		mem, _ := mem.VirtualMemory()
-		return statsMsg{
-			cpu:      cpu[0],
-			memUsed:  mem.Used,
-			memTotal: mem.Total,
-		}
-	}
+	Metrics *metrics.Service
+	Stats   metrics.Stats
 }
 
 func initialModel() model {
 	return model{
+		Metrics: metrics.NewService(),
 		items: []SidebarItem{
 			{"Containers"},
 			{"Images"},
@@ -93,18 +40,10 @@ func initialModel() model {
 	}
 }
 
-func statsTick() tea.Cmd {
-	return tea.Tick(
-		time.Second*2,
-		func(time.Time) tea.Msg {
-			return fetchStats()()
-		},
-	)
-}
-
 func (m model) Init() tea.Cmd {
 	return tea.Batch(
-		fetchStats(), statsTick(),
+		metrics.Fetch(m.Metrics),
+		metrics.Tick(m.Metrics, constants.RefreshInterval),
 	)
 }
 
@@ -116,11 +55,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 
-	case statsMsg:
-		m.cpuUsage = msg.cpu
-		m.memoryUsed = msg.memUsed
-		m.memoryTotal = msg.memTotal
-		return m, statsTick()
+	case metrics.StatsMsg:
+		if msg.Err == nil {
+			m.Stats = msg.Stats
+		}
+		return m, metrics.Tick(m.Metrics, constants.RefreshInterval)
 
 	case tea.KeyMsg:
 
@@ -152,17 +91,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) header() string {
 
-	memUsedGB := float64(m.memoryUsed) / 1024 / 1024 / 1024
-	memTotalGB := float64(m.memoryTotal) / 1024 / 1024 / 1024
-
-	return headerStyle.
+	return styles.Header.
 		Width(m.width).
 		Render(
 			fmt.Sprintf(
 				"Docker Dashboard    CPU %.1f%%   RAM %.1f/%.1f GB",
-				m.cpuUsage,
-				memUsedGB,
-				memTotalGB,
+				m.Stats.CPU,
+				m.Stats.Memory.UsedGB(),
+				m.Stats.Memory.TotalGB(),
 			),
 		)
 }
@@ -175,7 +111,7 @@ func (m model) View() string {
 
 	header := m.header()
 
-	footer := footerStyle.
+	footer := styles.Footer.
 		Width(m.width).
 		Render("↑/↓ Navigate | q Quit")
 
@@ -194,25 +130,25 @@ func (m model) View() string {
 
 		if i == m.selected {
 			sidebarBuilder.WriteString(
-				selectedItemStyle.Render("> " + item.Title),
+				styles.SelectedItem.Render("> " + item.Title),
 			)
 		} else {
 			sidebarBuilder.WriteString(
-				itemStyle.Render("  " + item.Title),
+				styles.Item.Render("  " + item.Title),
 			)
 		}
 
 		sidebarBuilder.WriteRune('\n')
 	}
 
-	sidebar := sidebarStyle.
-		Width(sidebarWidth).
+	sidebar := styles.Sidebar.
+		Width(constants.SidebarWidth).
 		Height(bodyHeight).
 		Render(sidebarBuilder.String())
 
 	// Main content
 
-	contentWidth := m.width - sidebarWidth
+	contentWidth := m.width - constants.SidebarWidth
 
 	page := renderPage(
 		m.items[m.selected].Title,
@@ -220,7 +156,7 @@ func (m model) View() string {
 		bodyHeight,
 	)
 
-	content := contentStyle.
+	content := styles.Content.
 		Width(contentWidth).
 		Height(bodyHeight).
 		Render(page)
