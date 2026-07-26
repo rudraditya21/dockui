@@ -10,12 +10,8 @@ import (
 type Networks struct{}
 
 func (Networks) Render(width, height int, snapshot docker.Snapshot, state State) string {
-	if err := firstError(snapshot.Errors.Networks, snapshot.Errors.General); err != "" {
-		return pageError("Networks", err, width)
-	}
-
-	if len(snapshot.Networks) == 0 {
-		return pageEmpty("Networks", "No networks found.", width)
+	if view, handled := collectionPageState("Networks", "Networks", width, state, snapshot, len(snapshot.Networks), firstError(snapshot.Errors.Networks, snapshot.Errors.General)); handled {
+		return view
 	}
 
 	var b strings.Builder

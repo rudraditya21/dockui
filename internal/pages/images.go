@@ -10,12 +10,8 @@ import (
 type Images struct{}
 
 func (Images) Render(width, height int, snapshot docker.Snapshot, state State) string {
-	if err := firstError(snapshot.Errors.Images, snapshot.Errors.General); err != "" {
-		return pageError("Images", err, width)
-	}
-
-	if len(snapshot.Images) == 0 {
-		return pageEmpty("Images", "No images found.", width)
+	if view, handled := collectionPageState("Images", "Images", width, state, snapshot, len(snapshot.Images), firstError(snapshot.Errors.Images, snapshot.Errors.General)); handled {
+		return view
 	}
 
 	var b strings.Builder

@@ -10,12 +10,8 @@ import (
 type Compose struct{}
 
 func (Compose) Render(width, height int, snapshot docker.Snapshot, state State) string {
-	if err := firstError(snapshot.Errors.Projects, snapshot.Errors.General); err != "" {
-		return pageError("Docker Compose", err, width)
-	}
-
-	if len(snapshot.Projects) == 0 {
-		return pageEmpty("Docker Compose", "No compose projects found.", width)
+	if view, handled := collectionPageState("Docker Compose", "Compose Projects", width, state, snapshot, len(snapshot.Projects), firstError(snapshot.Errors.Projects, snapshot.Errors.General)); handled {
+		return view
 	}
 
 	var b strings.Builder

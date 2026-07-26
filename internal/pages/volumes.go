@@ -11,12 +11,8 @@ type Volumes struct{}
 
 func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	volumeError := firstError(snapshot.Errors.Volumes, snapshot.Errors.General)
-	if err := volumeError; err != "" && len(snapshot.Volumes) == 0 {
-		return pageError("Volumes", err, width)
-	}
-
-	if len(snapshot.Volumes) == 0 {
-		return pageEmpty("Volumes", "No volumes found.", width)
+	if view, handled := collectionPageState("Volumes", "Volumes", width, state, snapshot, len(snapshot.Volumes), volumeError); handled {
+		return view
 	}
 
 	var b strings.Builder

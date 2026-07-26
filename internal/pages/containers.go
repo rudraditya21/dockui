@@ -12,12 +12,8 @@ type Containers struct{}
 
 func (Containers) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	containerError := firstError(snapshot.Errors.Containers, snapshot.Errors.General)
-	if err := containerError; err != "" && len(snapshot.Containers) == 0 {
-		return pageError("Containers", err, width)
-	}
-
-	if len(snapshot.Containers) == 0 {
-		return pageEmpty("Containers", "No containers found.", width)
+	if view, handled := collectionPageState("Containers", "Containers", width, state, snapshot, len(snapshot.Containers), containerError); handled {
+		return view
 	}
 
 	var b strings.Builder

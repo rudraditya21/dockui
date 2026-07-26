@@ -1,8 +1,13 @@
 package pages
 
 type State struct {
+	System     SystemState
 	Containers ContainerState
 	Volumes    VolumeState
+}
+
+type SystemState struct {
+	DockerLoaded bool
 }
 
 type ContainerState struct {

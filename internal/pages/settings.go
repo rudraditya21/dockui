@@ -10,6 +10,15 @@ import (
 type Settings struct{}
 
 func (Settings) Render(width, height int, snapshot docker.Snapshot, state State) string {
+	if !state.System.DockerLoaded {
+		return renderStatePage(
+			"Settings",
+			"Connecting to Docker",
+			"Waiting for Docker connection details and daemon status.",
+			width,
+		)
+	}
+
 	var b strings.Builder
 
 	b.WriteString(section("Settings", width))
