@@ -9,7 +9,7 @@ import (
 
 func Header(width int, stats metrics.Stats, refresh string) string {
 	label := fmt.Sprintf(
-		"Docker Dashboard    CPU %.1f%%   RAM %.1f/%.1f GB",
+		"DockUI | Docker Dashboard    CPU %.1f%%   RAM %.1f/%.1f GB",
 		stats.CPU,
 		stats.Memory.UsedGB(),
 		stats.Memory.TotalGB(),
