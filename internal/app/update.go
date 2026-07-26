@@ -1,0 +1,58 @@
+package app
+
+import (
+	tea "github.com/charmbracelet/bubbletea"
+
+	constants "github.com/rudraditya21/dockui/internal/contants"
+	"github.com/rudraditya21/dockui/internal/metrics"
+)
+
+func (m Model) Init() tea.Cmd {
+
+	return tea.Batch(
+		metrics.Fetch(m.Metrics),
+		metrics.Tick(
+			m.Metrics,
+			constants.RefreshInterval,
+		),
+	)
+}
+
+func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+
+	switch msg := msg.(type) {
+
+	case tea.WindowSizeMsg:
+		m.Width = msg.Width
+		m.Height = msg.Height
+
+	case metrics.StatsMsg:
+		if msg.Err == nil {
+			m.Stats = msg.Stats
+		}
+
+		return m, metrics.Tick(
+			m.Metrics,
+			constants.RefreshInterval,
+		)
+
+	case tea.KeyMsg:
+
+		switch msg.String() {
+
+		case "ctrl+c", "q":
+			return m, tea.Quit
+
+		case "up":
+			m.Navigation.MoveUp()
+
+		case "down":
+			m.Navigation.MoveDown()
+
+		case "home":
+			m.Navigation.Home()
+		}
+	}
+
+	return m, nil
+}
