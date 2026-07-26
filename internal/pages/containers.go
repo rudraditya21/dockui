@@ -47,7 +47,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 	memPctWidth := 8
 	diskIOWidth := 12
 	netIOWidth := 12
-	stateWidth := 8
+	stateWidth := 11
 	statusWidth := maxInt(12, width-nameWidth-imageWidth-idWidth-pidWidth-networksWidth-cpuWidth-memWidth-memPctWidth-diskIOWidth-netIOWidth-stateWidth-39)
 	listRows := containerListRows(height, len(snapshot.Containers))
 	listStart, listEnd := containerWindow(len(snapshot.Containers), selectedIndex, listRows)
@@ -95,6 +95,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 
 	for i := listStart; i < listEnd; i++ {
 		container := snapshot.Containers[i]
+		stateLabel := containerStateLabel(container)
 		status := container.Status
 		if status == "" {
 			status = container.State
@@ -118,7 +119,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 			fit(fallbackText(container.MemoryPercent, "-"), memPctWidth),
 			fit(fallbackText(container.DiskIO, "-"), diskIOWidth),
 			fit(fallbackText(container.NetworkIO, "-"), netIOWidth),
-			colorState(fit(containerState(container), stateWidth), containerState(container)),
+			renderStateBadge(stateLabel, stateWidth),
 			fit(status, statusWidth),
 		}
 		b.WriteString(clipLine(strings.Join(rowCells, " | "), innerWidth))
@@ -145,13 +146,17 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 	return trimBlock(topBlock+"\n"+bottom, height)
 }
 
-func containerState(container docker.Container) string {
-	if strings.TrimSpace(container.State) != "" {
-		return container.State
-	}
+func containerStateLabel(container docker.Container) string {
+	status := strings.ToLower(strings.TrimSpace(container.Status))
+	state := strings.ToLower(strings.TrimSpace(container.State))
 
-	status := strings.ToLower(container.Status)
 	switch {
+	case strings.Contains(status, "unhealthy"):
+		return "unhealthy"
+	case strings.Contains(status, "healthy"):
+		return "healthy"
+	case state != "":
+		return state
 	case strings.Contains(status, "up"):
 		return "running"
 	case strings.Contains(status, "exited"):
@@ -163,21 +168,55 @@ func containerState(container docker.Container) string {
 	case strings.Contains(status, "restarting"):
 		return "restarting"
 	default:
-		return fallbackText(container.State, "unknown")
+		return "unknown"
 	}
 }
 
-func colorState(value, state string) string {
+func renderStateBadge(state string, width int) string {
+	value := fit(strings.ToUpper(state), width)
+
 	switch strings.ToLower(strings.TrimSpace(state)) {
 	case "running":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E")).Render(value)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#052E16")).
+			Background(lipgloss.Color("#22C55E")).
+			Bold(true).
+			Render(value)
+	case "healthy":
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#052E16")).
+			Background(lipgloss.Color("#86EFAC")).
+			Bold(true).
+			Render(value)
+	case "unhealthy":
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#FFF7ED")).
+			Background(lipgloss.Color("#DC2626")).
+			Bold(true).
+			Render(value)
 	case "exited", "stopped", "dead":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Render(value)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#FFF7ED")).
+			Background(lipgloss.Color("#EF4444")).
+			Bold(true).
+			Render(value)
 	case "paused":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#F59E0B")).Render(value)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#451A03")).
+			Background(lipgloss.Color("#F59E0B")).
+			Bold(true).
+			Render(value)
 	case "restarting", "created":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Render(value)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#082F49")).
+			Background(lipgloss.Color("#38BDF8")).
+			Bold(true).
+			Render(value)
 	default:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#CBD5E1")).Render(value)
+		return lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#E2E8F0")).
+			Background(lipgloss.Color("#475569")).
+			Bold(true).
+			Render(value)
 	}
 }

@@ -77,7 +77,7 @@ func containerLogsMeta(selected docker.Container, logStart, logEnd, total int) s
 		"%s | id=%s | state=%s | image=%s | [w] up [s] down [l] reload [esc] close | %s",
 		selected.Name,
 		shortID(selected.ID),
-		containerState(selected),
+		containerStateLabel(selected),
 		selected.Image,
 		rangeText,
 	)
