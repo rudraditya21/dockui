@@ -2,6 +2,7 @@ package pages
 
 type State struct {
 	Containers ContainerState
+	Volumes    VolumeState
 }
 
 type ContainerState struct {
@@ -14,4 +15,12 @@ type ContainerState struct {
 	LogsContainer string
 	LogsOutput    string
 	LogScroll     int
+}
+
+type VolumeState struct {
+	Selected      int
+	Busy          bool
+	PendingRemove bool
+	LastAction    string
+	LastError     string
 }

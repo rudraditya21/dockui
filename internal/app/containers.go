@@ -197,26 +197,37 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 
 func footerHelp(m Model) string {
 	base := "↑/↓ Pages | q Quit"
-	if m.Navigation.CurrentPage() != pages.ContainersPage {
+	switch m.Navigation.CurrentPage() {
+	case pages.ContainersPage:
+		help := "↑/↓ Pages | j/k Select | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
+
+		if m.Pages.Containers.PendingRemove {
+			help = "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
+		}
+
+		if m.Pages.Containers.LogsOpen {
+			help = "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
+		}
+
+		status := containerFooterStatus(m)
+		if status == "" {
+			return help
+		}
+
+		return help + " | " + status
+	case pages.VolumesPage:
+		help := "↑/↓ Pages | j/k Select | d Delete | q Quit"
+		if m.Pages.Volumes.PendingRemove {
+			help = "↑/↓ Pages | j/k Select | y Confirm delete | esc Cancel | q Quit"
+		}
+		status := volumeFooterStatus(m)
+		if status == "" {
+			return help
+		}
+		return help + " | " + status
+	default:
 		return base
 	}
-
-	help := "↑/↓ Pages | j/k Select | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
-
-	if m.Pages.Containers.PendingRemove {
-		help = "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
-	}
-
-	if m.Pages.Containers.LogsOpen {
-		help = "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
-	}
-
-	status := containerFooterStatus(m)
-	if status == "" {
-		return help
-	}
-
-	return help + " | " + status
 }
 
 func containerFooterStatus(m Model) string {
@@ -249,4 +260,24 @@ func singleLine(value string) string {
 	}
 
 	return value
+}
+
+func volumeFooterStatus(m Model) string {
+	if m.Pages.Volumes.Busy {
+		volume := m.selectedVolume()
+		if volume != nil {
+			return "Deleting volume " + volume.Name
+		}
+		return "Deleting volume"
+	}
+
+	if m.Pages.Volumes.LastError != "" {
+		return "Error: " + singleLine(m.Pages.Volumes.LastError)
+	}
+
+	if m.Pages.Volumes.LastAction != "" {
+		return "Status: " + m.Pages.Volumes.LastAction
+	}
+
+	return ""
 }

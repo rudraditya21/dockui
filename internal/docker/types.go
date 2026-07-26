@@ -40,9 +40,11 @@ type Image struct {
 }
 
 type Volume struct {
-	Name   string
-	Driver string
-	Scope  string
+	Name      string
+	Driver    string
+	Scope     string
+	CreatedAt string
+	Size      string
 }
 
 type Network struct {
@@ -76,4 +78,10 @@ const (
 	RestartContainerAction ContainerAction = "restart"
 	RemoveContainerAction  ContainerAction = "remove"
 	LogsContainerAction    ContainerAction = "logs"
+)
+
+type VolumeAction string
+
+const (
+	RemoveVolumeAction VolumeAction = "remove"
 )

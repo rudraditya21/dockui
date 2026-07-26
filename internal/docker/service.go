@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"time"
 )
 
 type Service struct{}
@@ -91,6 +92,15 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 		return strings.TrimSpace(stdout), ""
 	default:
 		return "", fmt.Sprintf("unsupported container action: %s", action)
+	}
+}
+
+func (s *Service) RunVolumeAction(volume string, action VolumeAction) (string, string) {
+	switch action {
+	case RemoveVolumeAction:
+		return runContainerMutation("volume", "rm", volume)
+	default:
+		return "", fmt.Sprintf("unsupported volume action: %s", action)
 	}
 }
 
@@ -324,16 +334,80 @@ func (s *Service) volumes() ([]Volume, string) {
 		return nil, err
 	}
 
+	names := make([]string, 0, len(rows))
+	for _, row := range rows {
+		names = append(names, row.Name)
+	}
+
+	inspectByName, inspectErr := s.inspectVolumes(names)
+
 	volumes := make([]Volume, 0, len(rows))
 	for _, row := range rows {
-		volumes = append(volumes, Volume{
+		volume := Volume{
 			Name:   row.Name,
 			Driver: row.Driver,
 			Scope:  row.Scope,
+			Size:   "-",
+		}
+		if inspect, ok := inspectByName[row.Name]; ok {
+			volume.CreatedAt = inspect.CreatedAt
+			volume.Size = inspect.Size
+		}
+
+		volumes = append(volumes, Volume{
+			Name:      volume.Name,
+			Driver:    volume.Driver,
+			Scope:     volume.Scope,
+			CreatedAt: volume.CreatedAt,
+			Size:      volume.Size,
 		})
 	}
 
-	return volumes, ""
+	return volumes, inspectErr
+}
+
+func (s *Service) inspectVolumes(names []string) (map[string]volumeInspect, string) {
+	if len(names) == 0 {
+		return map[string]volumeInspect{}, ""
+	}
+
+	args := []string{"volume", "inspect"}
+	args = append(args, names...)
+
+	stdout, stderr, err := runDocker(args...)
+	if err != nil {
+		return nil, formatCommandError("docker volume inspect", stderr, err)
+	}
+
+	var inspections []struct {
+		Name       string `json:"Name"`
+		CreatedAt  string `json:"CreatedAt"`
+		Mountpoint string `json:"Mountpoint"`
+		UsageData  *struct {
+			Size int64 `json:"Size"`
+		} `json:"UsageData"`
+	}
+
+	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
+		return nil, fmt.Sprintf("parse docker volume inspect output: %v", parseErr)
+	}
+
+	result := make(map[string]volumeInspect, len(inspections))
+	for _, inspection := range inspections {
+		size := "-"
+		if inspection.UsageData != nil && inspection.UsageData.Size > 0 {
+			size = humanBytes(inspection.UsageData.Size)
+		} else if mountSize := directorySize(inspection.Mountpoint); mountSize != "" {
+			size = mountSize
+		}
+
+		result[inspection.Name] = volumeInspect{
+			CreatedAt: formatCreatedAt(inspection.CreatedAt),
+			Size:      size,
+		}
+	}
+
+	return result, ""
 }
 
 func (s *Service) networks() ([]Network, string) {
@@ -467,6 +541,11 @@ type containerStat struct {
 	NetworkIO     string
 }
 
+type volumeInspect struct {
+	CreatedAt string
+	Size      string
+}
+
 func shortContainerID(value string) string {
 	value = strings.TrimSpace(value)
 	if len(value) <= 12 {
@@ -483,4 +562,64 @@ func fallbackMetric(value, fallback string) string {
 	}
 
 	return value
+}
+
+func formatCreatedAt(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "-"
+	}
+
+	layouts := []string{
+		time.RFC3339Nano,
+		time.RFC3339,
+		"2006-01-02 15:04:05 -0700 MST",
+	}
+	for _, layout := range layouts {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed.Format("2006-01-02 15:04")
+		}
+	}
+
+	if len(value) >= 16 {
+		return value[:16]
+	}
+
+	return value
+}
+
+func humanBytes(size int64) string {
+	const unit = 1024
+	if size < unit {
+		return fmt.Sprintf("%dB", size)
+	}
+
+	div, exp := int64(unit), 0
+	for n := size / unit; n >= unit; n /= unit {
+		div *= unit
+		exp++
+	}
+
+	return fmt.Sprintf("%.1f%ciB", float64(size)/float64(div), "KMGTPE"[exp])
+}
+
+func directorySize(path string) string {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return ""
+	}
+
+	cmd := exec.Command("du", "-sh", path)
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	if err := cmd.Run(); err != nil {
+		return ""
+	}
+
+	fields := strings.Fields(stdout.String())
+	if len(fields) == 0 {
+		return ""
+	}
+
+	return fields[0]
 }
