@@ -11,14 +11,27 @@ import (
 func Render(width, height int, snapshot docker.Snapshot, state State, networkError string) string {
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
-	networks := OrderedNetworks(snapshot.Networks)
+	networks := FilteredNetworks(snapshot.Networks, state)
 
 	b.WriteString(components.Section("Networks", innerWidth))
-	systemCount, userCount := counts(networks)
-	b.WriteString(fmt.Sprintf("Total Networks: %d | System: %d | User: %d\n\n", len(networks), systemCount, userCount))
+	systemCount, userCount := counts(snapshot.Networks)
+	b.WriteString(fmt.Sprintf("Total Networks: %d | Visible: %d | System: %d | User: %d\n", len(snapshot.Networks), len(networks), systemCount, userCount))
+	b.WriteString(components.ClipLine(FilterSummary(state), innerWidth))
+	b.WriteString("\n")
+	if state.Search.Active {
+		b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
+
+	if len(snapshot.Networks) == 0 {
+		b.WriteString("No networks found. Press n to create a new network.\n")
+		writePromptOrRemove(&b, innerWidth, state, "")
+		return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
+	}
 
 	if len(networks) == 0 {
-		b.WriteString("No networks found. Press n to create a new network.\n")
+		b.WriteString("No networks match the current search or type filter.\n")
 		writePromptOrRemove(&b, innerWidth, state, "")
 		return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
 	}
@@ -72,26 +85,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State, networkErr
 		components.Fit("SCOPE", scopeWidth),
 	}
 	rows := make([][]string, 0, listEnd-listStart)
-	currentSection := ""
-
 	if listStart > 0 {
 		b.WriteString("... more above ...\n")
 	}
 
 	for i := listStart; i < listEnd; i++ {
 		item := networks[i]
-		section := sectionLabel(item)
-		if section != currentSection {
-			if len(rows) > 0 {
-				components.WriteTable(&b, innerWidth, headers, rows)
-				rows = rows[:0]
-				b.WriteString("\n")
-			}
-			b.WriteString(components.ClipLine(section+":", innerWidth))
-			b.WriteString("\n")
-			currentSection = section
-		}
-
 		pointer := "  "
 		if i == selectedIndex {
 			pointer = "> "
@@ -106,9 +105,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, networkErr
 		})
 	}
 
-	if len(rows) > 0 {
-		components.WriteTable(&b, innerWidth, headers, rows)
-	}
+	components.WriteTable(&b, innerWidth, headers, rows)
 
 	if listEnd < len(networks) {
 		b.WriteString("... more below ...\n")

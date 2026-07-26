@@ -9,10 +9,10 @@ import (
 )
 
 func Render(width, height int, snapshot docker.Snapshot, state State, projectError string) string {
-	projects := snapshot.Projects
+	projects := FilteredProjects(snapshot.Projects, state)
 	innerWidth := components.MaxInt(24, width-4)
 
-	if len(projects) == 0 {
+	if len(snapshot.Projects) == 0 {
 		return components.RenderStatePage(
 			"Docker Compose",
 			"No Compose Projects",
@@ -27,6 +27,21 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 	}
 	if selectedIndex >= len(projects) {
 		selectedIndex = len(projects) - 1
+	}
+
+	if len(projects) == 0 {
+		var b strings.Builder
+		b.WriteString(components.Section("Docker Compose", innerWidth))
+		b.WriteString(fmt.Sprintf("Total Projects: %d | Visible: 0\n", len(snapshot.Projects)))
+		b.WriteString(components.ClipLine(FilterSummary(state), innerWidth))
+		b.WriteString("\n")
+		if state.Search.Active {
+			b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
+			b.WriteString("\n")
+		}
+		b.WriteString("\n")
+		b.WriteString("No compose projects match the current search or status filter.")
+		return renderWithComposeError(b.String(), innerWidth, height, state.LastError, projectError)
 	}
 
 	selected := projects[selectedIndex]
@@ -56,7 +71,14 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 	listStart, listEnd := components.Window(len(projects), selectedIndex, listRows)
 
 	b.WriteString(components.Section("Docker Compose", innerWidth))
-	b.WriteString(fmt.Sprintf("Total Projects: %d\n", len(projects)))
+	b.WriteString(fmt.Sprintf("Total Projects: %d | Visible: %d\n", len(snapshot.Projects), len(projects)))
+	b.WriteString(components.ClipLine(FilterSummary(state), innerWidth))
+	b.WriteString("\n")
+	if state.Search.Active {
+		b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
 			"Showing %d-%d of %d | Selected: %s | Status: %s | Actions: [i] details [u] up [d] down [r] restart [p] pull [l] logs",
@@ -64,7 +86,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 			listEnd,
 			len(projects),
 			selected.Name,
-			components.FallbackText(selected.Status, "-"),
+			ProjectStatusGroup(selected),
 		),
 		innerWidth,
 	))

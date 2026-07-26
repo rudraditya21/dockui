@@ -4,6 +4,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
+	composepage "github.com/rudraditya21/dockui/internal/pages/compose"
 )
 
 func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -47,12 +48,37 @@ func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
+	if m.Pages.Compose.Search.Active {
+		m.handleComposeSearchInput(msg)
+		return nil, true
+	}
+
 	switch msg.String() {
+	case "/":
+		m.Pages.Compose.Search.Active = true
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		return nil, true
 	case "j":
 		m.moveComposeSelection(1)
 		return nil, true
 	case "k":
 		m.moveComposeSelection(-1)
+		return nil, true
+	case "f":
+		m.Pages.Compose.StatusFilter = composepage.NextStatusFilter(m.Pages.Compose.StatusFilter, m.Snapshot.Projects)
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		m.clampComposeState()
+		return nil, true
+	case "o":
+		m.Pages.Compose.SortMode = composepage.NextSortMode(m.Pages.Compose.SortMode)
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		m.clampComposeState()
 		return nil, true
 	case "u":
 		return m.runComposeAction(docker.UpComposeAction), true
@@ -81,14 +107,47 @@ func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.clearComposeFeedback()
 		m.clearComposeLogs()
 		m.clearComposeDetails()
+		m.Pages.Compose.Search.Query = ""
+		m.Pages.Compose.StatusFilter = ""
+		m.clampComposeState()
 		return nil, true
 	}
 
 	return nil, false
 }
 
+func (m *Model) handleComposeSearchInput(msg tea.KeyMsg) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Compose.Search.Active = false
+		m.Pages.Compose.Search.Query = ""
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		m.clampComposeState()
+	case tea.KeyEnter:
+		m.Pages.Compose.Search.Active = false
+		m.clampComposeState()
+	case tea.KeyBackspace, tea.KeyDelete:
+		query := []rune(m.Pages.Compose.Search.Query)
+		if len(query) > 0 {
+			m.Pages.Compose.Search.Query = string(query[:len(query)-1])
+		}
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		m.clampComposeState()
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Compose.Search.Query += searchInputText(msg)
+		m.clearComposeFeedback()
+		m.clearComposeLogs()
+		m.clearComposeDetails()
+		m.clampComposeState()
+	}
+}
+
 func (m *Model) moveComposeSelection(delta int) {
-	count := len(m.Snapshot.Projects)
+	count := len(composepage.FilteredProjects(m.Snapshot.Projects, m.Pages.Compose))
 	m.Pages.Compose.Selected = moveSelection(m.Pages.Compose.Selected, count, delta)
 	m.Pages.Compose.PendingDown = false
 	m.clearComposeLogs()
@@ -157,16 +216,18 @@ func (m *Model) runComposeInspect() tea.Cmd {
 }
 
 func (m *Model) selectedProject() *docker.Project {
-	if len(m.Snapshot.Projects) == 0 {
+	projects := composepage.FilteredProjects(m.Snapshot.Projects, m.Pages.Compose)
+	if len(projects) == 0 {
 		return nil
 	}
 
 	m.clampComposeState()
-	return &m.Snapshot.Projects[m.Pages.Compose.Selected]
+	return &projects[m.Pages.Compose.Selected]
 }
 
 func (m *Model) clampComposeState() {
-	count := len(m.Snapshot.Projects)
+	projects := composepage.FilteredProjects(m.Snapshot.Projects, m.Pages.Compose)
+	count := len(projects)
 	m.Pages.Compose.Selected = clampSelection(m.Pages.Compose.Selected, count)
 	if count == 0 {
 		m.Pages.Compose.PendingDown = false
@@ -178,7 +239,7 @@ func (m *Model) clampComposeState() {
 
 	if m.Pages.Compose.LogsOpen && m.Pages.Compose.LogsProject != "" {
 		found := false
-		for _, project := range m.Snapshot.Projects {
+		for _, project := range projects {
 			if project.Name == m.Pages.Compose.LogsProject {
 				found = true
 				break
@@ -191,7 +252,7 @@ func (m *Model) clampComposeState() {
 
 	if m.Pages.Compose.DetailsOpen && m.Pages.Compose.DetailsProject != "" {
 		found := false
-		for _, project := range m.Snapshot.Projects {
+		for _, project := range projects {
 			if project.Name == m.Pages.Compose.DetailsProject {
 				found = true
 				break

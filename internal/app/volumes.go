@@ -4,6 +4,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
+	volumepage "github.com/rudraditya21/dockui/internal/pages/volume"
 )
 
 func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -27,7 +28,17 @@ func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
+	if m.Pages.Volumes.Search.Active {
+		m.handleVolumeSearchInput(msg)
+		return nil, true
+	}
+
 	switch msg.String() {
+	case "/":
+		m.Pages.Volumes.Search.Active = true
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		return nil, true
 	case "j":
 		m.moveVolumeSelection(1)
 		return nil, true
@@ -42,6 +53,18 @@ func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "c":
 		m.Pages.Volumes.Marked = nil
 		m.Pages.Volumes.PendingBulkRemove = false
+		return nil, true
+	case "f":
+		m.Pages.Volumes.ScopeFilter = volumepage.NextScopeFilter(m.Pages.Volumes.ScopeFilter, m.Snapshot.Volumes)
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		m.clampVolumeState()
+		return nil, true
+	case "o":
+		m.Pages.Volumes.SortMode = volumepage.NextSortMode(m.Pages.Volumes.SortMode)
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		m.clampVolumeState()
 		return nil, true
 	case "d":
 		if m.selectedVolume() == nil {
@@ -74,14 +97,44 @@ func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "esc":
 		m.clearVolumeFeedback()
 		m.clearVolumeInspect()
+		m.Pages.Volumes.Search.Query = ""
+		m.Pages.Volumes.ScopeFilter = ""
+		m.clampVolumeState()
 		return nil, true
 	}
 
 	return nil, false
 }
 
+func (m *Model) handleVolumeSearchInput(msg tea.KeyMsg) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Volumes.Search.Active = false
+		m.Pages.Volumes.Search.Query = ""
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		m.clampVolumeState()
+	case tea.KeyEnter:
+		m.Pages.Volumes.Search.Active = false
+		m.clampVolumeState()
+	case tea.KeyBackspace, tea.KeyDelete:
+		query := []rune(m.Pages.Volumes.Search.Query)
+		if len(query) > 0 {
+			m.Pages.Volumes.Search.Query = string(query[:len(query)-1])
+		}
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		m.clampVolumeState()
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Volumes.Search.Query += searchInputText(msg)
+		m.clearVolumeFeedback()
+		m.clearVolumeInspect()
+		m.clampVolumeState()
+	}
+}
+
 func (m *Model) moveVolumeSelection(delta int) {
-	count := len(m.Snapshot.Volumes)
+	count := len(volumepage.FilteredVolumes(m.Snapshot.Volumes, m.Pages.Volumes))
 	m.Pages.Volumes.Selected = moveSelection(m.Pages.Volumes.Selected, count, delta)
 	m.Pages.Volumes.PendingRemove = false
 	m.Pages.Volumes.PendingBulkRemove = false
@@ -149,13 +202,14 @@ func (m *Model) runMarkedVolumeAction(action docker.VolumeAction) tea.Cmd {
 }
 
 func (m *Model) selectedVolume() *docker.Volume {
-	if len(m.Snapshot.Volumes) == 0 {
+	volumes := volumepage.FilteredVolumes(m.Snapshot.Volumes, m.Pages.Volumes)
+	if len(volumes) == 0 {
 		return nil
 	}
 
 	m.clampVolumeState()
 
-	return &m.Snapshot.Volumes[m.Pages.Volumes.Selected]
+	return &volumes[m.Pages.Volumes.Selected]
 }
 
 func (m *Model) clampVolumeState() {
@@ -163,7 +217,8 @@ func (m *Model) clampVolumeState() {
 		return volume.Name
 	})
 
-	count := len(m.Snapshot.Volumes)
+	volumes := volumepage.FilteredVolumes(m.Snapshot.Volumes, m.Pages.Volumes)
+	count := len(volumes)
 	m.Pages.Volumes.Selected = clampSelection(m.Pages.Volumes.Selected, count)
 	if count == 0 {
 		m.Pages.Volumes.PendingRemove = false
@@ -176,7 +231,7 @@ func (m *Model) clampVolumeState() {
 
 	if m.Pages.Volumes.InspectOpen && m.Pages.Volumes.InspectVolume != "" {
 		found := false
-		for _, volume := range m.Snapshot.Volumes {
+		for _, volume := range volumes {
 			if volume.Name == m.Pages.Volumes.InspectVolume {
 				found = true
 				break

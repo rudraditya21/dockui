@@ -14,4 +14,12 @@ type State struct {
 	InspectVolume     string
 	InspectScroll     int
 	Details           docker.VolumeDetails
+	Search            SearchState
+	ScopeFilter       string
+	SortMode          string
+}
+
+type SearchState struct {
+	Active bool
+	Query  string
 }

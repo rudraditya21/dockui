@@ -12,6 +12,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
 	markedCount := len(state.Marked)
+	volumes := FilteredVolumes(snapshot.Volumes, state)
 
 	if len(snapshot.Volumes) == 0 {
 		b.WriteString(components.Section("Volumes", innerWidth))
@@ -30,8 +31,29 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	if selectedIndex < 0 {
 		selectedIndex = 0
 	}
-	if selectedIndex >= len(snapshot.Volumes) {
-		selectedIndex = len(snapshot.Volumes) - 1
+	if selectedIndex >= len(volumes) {
+		selectedIndex = len(volumes) - 1
+	}
+
+	b.WriteString(components.Section("Volumes", innerWidth))
+	b.WriteString(fmt.Sprintf("Total Volumes: %d | Visible: %d\n", len(snapshot.Volumes), len(volumes)))
+	b.WriteString(components.ClipLine(FilterSummary(state), innerWidth))
+	b.WriteString("\n")
+	if state.Search.Active {
+		b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
+
+	if len(volumes) == 0 {
+		b.WriteString("No volumes match the current search or scope filter.")
+		bottom := components.RenderBottomErrorArea(innerWidth, height, "Volume Error", state.LastError, volumeError)
+		if bottom == "" {
+			return components.TrimBlock(b.String(), height)
+		}
+
+		topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
+		return components.TrimBlock(topBlock+"\n"+bottom, height)
 	}
 
 	nameWidth := 24
@@ -43,24 +65,22 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	attachedWidth := 20
 	labelsWidth := 20
 	mountWidth := components.MaxInt(12, innerWidth-nameWidth-driverWidth-scopeWidth-createdWidth-sizeWidth-usageWidth-attachedWidth-labelsWidth-31)
-	listRows := components.MaxInt(4, height-7)
-	if listRows > len(snapshot.Volumes) {
-		listRows = len(snapshot.Volumes)
+	listRows := components.MaxInt(4, height-9)
+	if listRows > len(volumes) {
+		listRows = len(volumes)
 	}
-	listStart, listEnd := components.Window(len(snapshot.Volumes), selectedIndex, listRows)
-	selected := snapshot.Volumes[selectedIndex]
+	listStart, listEnd := components.Window(len(volumes), selectedIndex, listRows)
+	selected := volumes[selectedIndex]
 	if state.InspectOpen {
 		return renderWithVolumeError(RenderInspect(width, height, selected, state), innerWidth, height, state.LastError, volumeError)
 	}
 
-	b.WriteString(components.Section("Volumes", innerWidth))
-	b.WriteString(fmt.Sprintf("Total Volumes: %d\n\n", len(snapshot.Volumes)))
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
 			"Showing %d-%d of %d | Selected: %s | Marked: %d",
 			listStart+1,
 			listEnd,
-			len(snapshot.Volumes),
+			len(volumes),
 			selected.Name,
 			markedCount,
 		),
@@ -86,7 +106,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	}
 
 	for i := listStart; i < listEnd; i++ {
-		item := snapshot.Volumes[i]
+		item := volumes[i]
 		pointer := rowMarker(i == selectedIndex, state.Marked[item.Name])
 
 		rows = append(rows, []string{
@@ -104,7 +124,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	}
 	components.WriteTable(&b, innerWidth, headerCells, rows)
 
-	if listEnd < len(snapshot.Volumes) {
+	if listEnd < len(volumes) {
 		b.WriteString("... more below ...\n")
 	}
 

@@ -30,11 +30,22 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
+	if m.Pages.Networks.Search.Active {
+		m.handleNetworkSearchInput(msg)
+		return nil, true
+	}
+
 	if m.Pages.Networks.Prompt.Active {
 		return m.handleNetworkPromptInput(msg), true
 	}
 
 	switch msg.String() {
+	case "/":
+		m.Pages.Networks.Search.Active = true
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.Pages.Networks.Prompt = networkpage.PromptState{}
+		return nil, true
 	case "j":
 		m.moveNetworkSelection(1)
 		return nil, true
@@ -43,6 +54,20 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	case "n":
 		m.startNetworkPrompt(docker.CreateNetworkAction)
+		return nil, true
+	case "f":
+		m.Pages.Networks.TypeFilter = networkpage.NextTypeFilter(m.Pages.Networks.TypeFilter)
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.Pages.Networks.Prompt = networkpage.PromptState{}
+		m.clampNetworkState()
+		return nil, true
+	case "o":
+		m.Pages.Networks.SortMode = networkpage.NextSortMode(m.Pages.Networks.SortMode)
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.Pages.Networks.Prompt = networkpage.PromptState{}
+		m.clampNetworkState()
 		return nil, true
 	case "c":
 		if m.selectedNetworkIsSystem() {
@@ -80,10 +105,41 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "esc":
 		m.clearNetworkFeedback()
 		m.clearNetworkInspect()
+		m.Pages.Networks.Search.Query = ""
+		m.Pages.Networks.TypeFilter = ""
+		m.Pages.Networks.Prompt = networkpage.PromptState{}
+		m.clampNetworkState()
 		return nil, true
 	}
 
 	return nil, false
+}
+
+func (m *Model) handleNetworkSearchInput(msg tea.KeyMsg) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Networks.Search.Active = false
+		m.Pages.Networks.Search.Query = ""
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.clampNetworkState()
+	case tea.KeyEnter:
+		m.Pages.Networks.Search.Active = false
+		m.clampNetworkState()
+	case tea.KeyBackspace, tea.KeyDelete:
+		query := []rune(m.Pages.Networks.Search.Query)
+		if len(query) > 0 {
+			m.Pages.Networks.Search.Query = string(query[:len(query)-1])
+		}
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.clampNetworkState()
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Networks.Search.Query += searchInputText(msg)
+		m.clearNetworkFeedback()
+		m.clearNetworkInspect()
+		m.clampNetworkState()
+	}
 }
 
 func (m *Model) handleNetworkPromptInput(msg tea.KeyMsg) tea.Cmd {
@@ -114,7 +170,7 @@ func (m *Model) handleNetworkPromptInput(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) moveNetworkSelection(delta int) {
-	count := len(networkpage.OrderedNetworks(m.Snapshot.Networks))
+	count := len(networkpage.FilteredNetworks(m.Snapshot.Networks, m.Pages.Networks))
 	m.Pages.Networks.Selected = moveSelection(m.Pages.Networks.Selected, count, delta)
 	m.Pages.Networks.PendingRemove = false
 	m.clearNetworkInspect()
@@ -147,7 +203,7 @@ func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea
 	return docker.RunNetworkAction(m.Docker, networkName, target, action)
 }
 func (m *Model) selectedNetwork() *docker.Network {
-	networks := networkpage.OrderedNetworks(m.Snapshot.Networks)
+	networks := networkpage.FilteredNetworks(m.Snapshot.Networks, m.Pages.Networks)
 	if len(networks) == 0 {
 		return nil
 	}
@@ -157,7 +213,7 @@ func (m *Model) selectedNetwork() *docker.Network {
 }
 
 func (m *Model) clampNetworkState() {
-	networks := networkpage.OrderedNetworks(m.Snapshot.Networks)
+	networks := networkpage.FilteredNetworks(m.Snapshot.Networks, m.Pages.Networks)
 	count := len(networks)
 	m.Pages.Networks.Selected = clampSelection(m.Pages.Networks.Selected, count)
 	if count == 0 {
@@ -208,6 +264,7 @@ func (m *Model) startNetworkPrompt(action docker.NetworkAction) {
 	}
 
 	m.clearNetworkFeedback()
+	m.Pages.Networks.Search.Active = false
 	m.Pages.Networks.Prompt = networkpage.PromptState{
 		Active: true,
 		Action: action,

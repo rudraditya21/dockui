@@ -12,7 +12,15 @@ type State struct {
 	InspectNetwork string
 	InspectScroll  int
 	Details        docker.NetworkDetails
+	Search         SearchState
+	TypeFilter     string
+	SortMode       string
 	Prompt         PromptState
+}
+
+type SearchState struct {
+	Active bool
+	Query  string
 }
 
 type PromptState struct {

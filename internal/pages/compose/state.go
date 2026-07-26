@@ -17,4 +17,12 @@ type State struct {
 	LogsOutput     string
 	LogScroll      int
 	LogTailLines   int
+	Search         SearchState
+	StatusFilter   string
+	SortMode       string
+}
+
+type SearchState struct {
+	Active bool
+	Query  string
 }

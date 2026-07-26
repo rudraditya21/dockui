@@ -81,6 +81,9 @@ func volumeFooterHelp(m Model) string {
 	if m.Pages.Volumes.InspectOpen {
 		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
+	if m.Pages.Volumes.Search.Active {
+		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
+	}
 	if m.Pages.Volumes.PendingRemove {
 		return "↑/↓ Pages | y Confirm delete | esc Cancel | q Quit"
 	}
@@ -88,12 +91,15 @@ func volumeFooterHelp(m Model) string {
 		return "↑/↓ Pages | y Confirm bulk delete | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | i Inspect | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
+	return "↑/↓ Pages | j/k Select | / Search | f Scope filter | o Sort | i Inspect | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
 }
 
 func networkFooterHelp(m Model) string {
 	if m.Pages.Networks.InspectOpen {
 		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+	}
+	if m.Pages.Networks.Search.Active {
+		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
 	}
 	if m.Pages.Networks.Prompt.Active {
 		return "Type input | enter Apply | esc Cancel | ctrl+c Quit"
@@ -102,10 +108,10 @@ func networkFooterHelp(m Model) string {
 		return "↑/↓ Pages | y Confirm remove | esc Cancel | q Quit"
 	}
 	if m.selectedNetworkIsSystem() {
-		return "↑/↓ Pages | j/k Select | n Create | i Inspect | q Quit"
+		return "↑/↓ Pages | j/k Select | / Search | f Type filter | o Sort | n Create | i Inspect | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | n Create | i Inspect | d Remove | c Connect | x Disconnect | q Quit"
+	return "↑/↓ Pages | j/k Select | / Search | f Type filter | o Sort | n Create | i Inspect | d Remove | c Connect | x Disconnect | q Quit"
 }
 
 func composeFooterHelp(m Model) string {
@@ -115,11 +121,14 @@ func composeFooterHelp(m Model) string {
 	if m.Pages.Compose.LogsOpen {
 		return "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
 	}
+	if m.Pages.Compose.Search.Active {
+		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
+	}
 	if m.Pages.Compose.PendingDown {
 		return "↑/↓ Pages | j/k Select | y Confirm down | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | i Details | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
+	return "↑/↓ Pages | j/k Select | / Search | f Status filter | o Sort | i Details | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
 }
 
 func containerFooterStatus(m Model) string {
