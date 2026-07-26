@@ -16,17 +16,32 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 		return view
 	}
 
+	containers := FilteredContainers(snapshot.Containers, state.Containers)
+
 	var b strings.Builder
 
 	selectedIndex := state.Containers.Selected
 	if selectedIndex < 0 {
 		selectedIndex = 0
 	}
-	if selectedIndex >= len(snapshot.Containers) {
-		selectedIndex = len(snapshot.Containers) - 1
+	if selectedIndex >= len(containers) {
+		selectedIndex = len(containers) - 1
 	}
 
-	selected := snapshot.Containers[selectedIndex]
+	if len(containers) == 0 {
+		b.WriteString(section("Containers", maxInt(24, width-4)))
+		b.WriteString(fmt.Sprintf("Total Containers: %d\n", len(snapshot.Containers)))
+		b.WriteString(fmt.Sprintf("Visible: %d\n", len(containers)))
+		b.WriteString(ContainerFilterSummary(state.Containers))
+		b.WriteString("\n\n")
+		if state.Containers.Search.Active {
+			b.WriteString("Search: /" + state.Containers.Search.Query + "\n\n")
+		}
+		b.WriteString("No containers match the current search or status filter.")
+		return trimBlock(b.String(), height)
+	}
+
+	selected := containers[selectedIndex]
 	if state.Containers.LogsOpen {
 		return renderContainerLogsView(width, height, selected, state)
 	}
@@ -45,17 +60,24 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 	netIOWidth := 12
 	stateWidth := 11
 	statusWidth := maxInt(12, width-nameWidth-imageWidth-idWidth-pidWidth-networksWidth-cpuWidth-memWidth-memPctWidth-diskIOWidth-netIOWidth-stateWidth-39)
-	listRows := containerListRows(height, len(snapshot.Containers))
-	listStart, listEnd := containerWindow(len(snapshot.Containers), selectedIndex, listRows)
+	listRows := containerListRows(height, len(containers))
+	listStart, listEnd := containerWindow(len(containers), selectedIndex, listRows)
 
 	b.WriteString(section("Containers", innerWidth))
-	b.WriteString(fmt.Sprintf("Total Containers: %d\n\n", len(snapshot.Containers)))
+	b.WriteString(fmt.Sprintf("Total Containers: %d | Visible: %d\n", len(snapshot.Containers), len(containers)))
+	b.WriteString(clipLine(ContainerFilterSummary(state.Containers), innerWidth))
+	b.WriteString("\n")
+	if state.Containers.Search.Active {
+		b.WriteString(clipLine("Search: /"+state.Containers.Search.Query, innerWidth))
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
 	b.WriteString(clipLine(
 		fmt.Sprintf(
 			"Showing %d-%d of %d | Selected: %s | Actions: [s] start [x] stop [r] restart [d] remove [l] logs",
 			listStart+1,
 			listEnd,
-			len(snapshot.Containers),
+			len(containers),
 			selected.Name,
 		),
 		innerWidth,
@@ -90,7 +112,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 	}
 
 	for i := listStart; i < listEnd; i++ {
-		container := snapshot.Containers[i]
+		container := containers[i]
 		stateLabel := containerStateLabel(container)
 		status := container.Status
 		if status == "" {
@@ -122,7 +144,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 		b.WriteString("\n")
 	}
 
-	if listEnd < len(snapshot.Containers) {
+	if listEnd < len(containers) {
 		b.WriteString(clipLine("... more below ...", innerWidth))
 		b.WriteString("\n")
 	}

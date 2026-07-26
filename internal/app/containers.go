@@ -4,66 +4,120 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/pages"
 )
 
-func (m *Model) handleContainersKey(key string) tea.Cmd {
+func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Containers.LogsOpen {
-		switch key {
+		switch msg.String() {
 		case "w":
 			if m.Pages.Containers.LogScroll > 0 {
 				m.Pages.Containers.LogScroll--
 			}
+			return nil, true
 		case "s":
 			m.Pages.Containers.LogScroll++
+			return nil, true
 		case "l":
-			return m.runContainerAction(docker.LogsContainerAction)
+			return m.runContainerAction(docker.LogsContainerAction), true
 		case "esc":
 			m.clearContainerLogs()
+			return nil, true
 		}
 
-		return nil
+		return nil, false
 	}
 
-	switch key {
+	if m.Pages.Containers.Search.Active {
+		m.handleContainerSearchInput(msg)
+		return nil, true
+	}
+
+	switch msg.String() {
+	case "/":
+		m.Pages.Containers.Search.Active = true
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		return nil, true
 	case "j":
 		m.moveContainerSelection(1)
+		return nil, true
 	case "k":
 		m.moveContainerSelection(-1)
+		return nil, true
+	case "f":
+		m.Pages.Containers.StatusFilter = pages.NextContainerStatusFilter(m.Pages.Containers.StatusFilter)
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		m.clampContainerState()
+		return nil, true
 	case "s":
-		return m.runContainerAction(docker.StartContainerAction)
+		return m.runContainerAction(docker.StartContainerAction), true
 	case "x":
-		return m.runContainerAction(docker.StopContainerAction)
+		return m.runContainerAction(docker.StopContainerAction), true
 	case "r":
-		return m.runContainerAction(docker.RestartContainerAction)
+		return m.runContainerAction(docker.RestartContainerAction), true
 	case "d":
 		if m.selectedContainer() == nil {
-			return nil
+			return nil, true
 		}
 		m.Pages.Containers.PendingRemove = true
 		m.Pages.Containers.LastAction = ""
 		m.Pages.Containers.LastError = ""
+		return nil, true
 	case "y":
 		if !m.Pages.Containers.PendingRemove {
-			return nil
+			return nil, true
 		}
 		m.Pages.Containers.PendingRemove = false
-		return m.runContainerAction(docker.RemoveContainerAction)
+		return m.runContainerAction(docker.RemoveContainerAction), true
 	case "l":
 		if m.Pages.Containers.LogsOpen {
 			m.clearContainerLogs()
-			return nil
+			return nil, true
 		}
-		return m.runContainerAction(docker.LogsContainerAction)
+		return m.runContainerAction(docker.LogsContainerAction), true
 	case "esc":
 		m.clearContainerFeedback()
 		m.clearContainerLogs()
+		m.Pages.Containers.Search.Query = ""
+		m.Pages.Containers.StatusFilter = ""
+		m.clampContainerState()
+		return nil, true
 	}
 
-	return nil
+	return nil, false
+}
+
+func (m *Model) handleContainerSearchInput(msg tea.KeyMsg) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Containers.Search.Active = false
+		m.Pages.Containers.Search.Query = ""
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		m.clampContainerState()
+	case tea.KeyEnter:
+		m.Pages.Containers.Search.Active = false
+		m.clampContainerState()
+	case tea.KeyBackspace, tea.KeyDelete:
+		query := []rune(m.Pages.Containers.Search.Query)
+		if len(query) > 0 {
+			m.Pages.Containers.Search.Query = string(query[:len(query)-1])
+		}
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		m.clampContainerState()
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Containers.Search.Query += searchInputText(msg)
+		m.Pages.Containers.PendingRemove = false
+		m.clearContainerLogs()
+		m.clampContainerState()
+	}
 }
 
 func (m *Model) moveContainerSelection(delta int) {
-	count := len(m.Snapshot.Containers)
+	count := len(pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
 	m.Pages.Containers.Selected = moveSelection(m.Pages.Containers.Selected, count, delta)
 	m.Pages.Containers.PendingRemove = false
 	m.clearContainerLogs()
@@ -89,17 +143,18 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 }
 
 func (m *Model) selectedContainer() *docker.Container {
-	if len(m.Snapshot.Containers) == 0 {
+	containers := pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers)
+	if len(containers) == 0 {
 		return nil
 	}
 
 	m.clampContainerState()
 
-	return &m.Snapshot.Containers[m.Pages.Containers.Selected]
+	return &containers[m.Pages.Containers.Selected]
 }
 
 func (m *Model) clampContainerState() {
-	count := len(m.Snapshot.Containers)
+	count := len(pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers))
 	if count == 0 {
 		m.Pages.Containers.Selected = clampSelection(m.Pages.Containers.Selected, count)
 		m.Pages.Containers.PendingRemove = false
@@ -113,7 +168,7 @@ func (m *Model) clampContainerState() {
 
 	if m.Pages.Containers.LogsOpen && m.Pages.Containers.LogsContainer != "" {
 		found := false
-		for _, container := range m.Snapshot.Containers {
+		for _, container := range pages.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers) {
 			if container.Name == m.Pages.Containers.LogsContainer {
 				found = true
 				break

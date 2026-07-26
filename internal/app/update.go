@@ -48,6 +48,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.updateRefreshState(msg.Snapshot, msg.RefreshedAt)
 		m.Pages.System.DockerLoaded = true
 		m.clampContainerState()
+		m.clampImageState()
 		m.clampVolumeState()
 
 		return m, docker.Tick(
@@ -63,12 +64,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		if m.Navigation.CurrentPage() == pages.ContainersPage {
-			if cmd := m.handleContainersKey(msg.String()); cmd != nil {
+			if cmd, handled := m.handleContainersKey(msg); handled {
+				return m, cmd
+			}
+		}
+		if m.Navigation.CurrentPage() == pages.ImagesPage {
+			if cmd, handled := m.handleImagesKey(msg); handled {
 				return m, cmd
 			}
 		}
 		if m.Navigation.CurrentPage() == pages.VolumesPage {
-			if cmd := m.handleVolumesKey(msg.String()); cmd != nil {
+			if cmd, handled := m.handleVolumesKey(msg); handled {
 				return m, cmd
 			}
 		}

@@ -3,6 +3,7 @@ package pages
 type State struct {
 	System     SystemState
 	Containers ContainerState
+	Images     ImageState
 	Volumes    VolumeState
 }
 
@@ -20,6 +21,18 @@ type ContainerState struct {
 	LogsContainer string
 	LogsOutput    string
 	LogScroll     int
+	Search        SearchState
+	StatusFilter  string
+}
+
+type ImageState struct {
+	Selected int
+	Search   SearchState
+}
+
+type SearchState struct {
+	Active bool
+	Query  string
 }
 
 type VolumeState struct {

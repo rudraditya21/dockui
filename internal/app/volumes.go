@@ -6,30 +6,34 @@ import (
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
-func (m *Model) handleVolumesKey(key string) tea.Cmd {
-	switch key {
+func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	switch msg.String() {
 	case "j":
 		m.moveVolumeSelection(1)
+		return nil, true
 	case "k":
 		m.moveVolumeSelection(-1)
+		return nil, true
 	case "d":
 		if m.selectedVolume() == nil {
-			return nil
+			return nil, true
 		}
 		m.Pages.Volumes.PendingRemove = true
 		m.clearVolumeFeedback()
 		m.Pages.Volumes.PendingRemove = true
+		return nil, true
 	case "y":
 		if !m.Pages.Volumes.PendingRemove {
-			return nil
+			return nil, true
 		}
 		m.Pages.Volumes.PendingRemove = false
-		return m.runVolumeAction(docker.RemoveVolumeAction)
+		return m.runVolumeAction(docker.RemoveVolumeAction), true
 	case "esc":
 		m.clearVolumeFeedback()
+		return nil, true
 	}
 
-	return nil
+	return nil, false
 }
 
 func (m *Model) moveVolumeSelection(delta int) {
