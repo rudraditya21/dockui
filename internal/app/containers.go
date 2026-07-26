@@ -46,7 +46,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.moveContainerSelection(-1)
 		return nil, true
 	case "f":
-		m.Pages.Containers.StatusFilter = containerpage.NextStatusFilter(m.Pages.Containers.StatusFilter)
+		m.Pages.Containers.StatusFilter = containerpage.NextStatusFilter(m.Pages.Containers.StatusFilter, m.Snapshot.Containers)
 		m.Pages.Containers.PendingRemove = false
 		m.clearContainerLogs()
 		m.clampContainerState()

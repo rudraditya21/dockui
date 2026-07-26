@@ -1,19 +1,22 @@
 package container
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
-var statusFilters = []string{
-	"",
+var statusPriority = []string{
 	"running",
-	"exited",
-	"paused",
-	"created",
-	"restarting",
+	"healthy",
 	"unhealthy",
+	"paused",
+	"restarting",
+	"created",
+	"exited",
+	"dead",
+	"unknown",
 }
 
 func FilteredContainers(containers []docker.Container, state State) []docker.Container {
@@ -36,15 +39,16 @@ func FilteredContainers(containers []docker.Container, state State) []docker.Con
 	return filtered
 }
 
-func NextStatusFilter(current string) string {
+func NextStatusFilter(current string, containers []docker.Container) string {
+	options := availableStatusFilters(containers)
 	current = strings.ToLower(strings.TrimSpace(current))
-	for i, value := range statusFilters {
+	for i, value := range options {
 		if value == current {
-			return statusFilters[(i+1)%len(statusFilters)]
+			return options[(i+1)%len(options)]
 		}
 	}
 
-	return statusFilters[0]
+	return options[0]
 }
 
 func FilterSummary(state State) string {
@@ -82,4 +86,42 @@ func matchesQuery(container docker.Container, query string) bool {
 	}
 
 	return false
+}
+
+func availableStatusFilters(containers []docker.Container) []string {
+	seen := make(map[string]struct{}, len(containers))
+	available := []string{""}
+
+	for _, state := range statusPriority {
+		for _, container := range containers {
+			label := StateLabel(container)
+			if label != state {
+				continue
+			}
+			if _, ok := seen[label]; ok {
+				break
+			}
+
+			available = append(available, label)
+			seen[label] = struct{}{}
+			break
+		}
+	}
+
+	extra := make([]string, 0)
+	for _, container := range containers {
+		label := StateLabel(container)
+		if label == "" {
+			continue
+		}
+		if _, ok := seen[label]; ok {
+			continue
+		}
+
+		extra = append(extra, label)
+		seen[label] = struct{}{}
+	}
+
+	slices.Sort(extra)
+	return append(available, extra...)
 }
