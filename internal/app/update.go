@@ -59,6 +59,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case docker.ContainerActionMsg:
 		return m, m.applyContainerAction(msg)
 
+	case docker.ImageActionMsg:
+		return m, m.applyImageAction(msg)
+
 	case docker.VolumeActionMsg:
 		return m, m.applyVolumeAction(msg)
 

@@ -7,7 +7,7 @@ func footerHelp(m Model) string {
 	case pages.ContainersPage:
 		return withFooterStatus(containerFooterHelp(m), containerFooterStatus(m))
 	case pages.ImagesPage:
-		return imageFooterHelp(m)
+		return withFooterStatus(imageFooterHelp(m), imageFooterStatus(m))
 	case pages.VolumesPage:
 		return withFooterStatus(volumeFooterHelp(m), volumeFooterStatus(m))
 	default:
@@ -25,41 +25,66 @@ func containerFooterHelp(m Model) string {
 	if m.Pages.Containers.PendingRemove {
 		return "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
 	}
+	if m.Pages.Containers.PendingBulkRemove {
+		return "↑/↓ Pages | y Confirm bulk remove | esc Cancel | q Quit"
+	}
 
-	return "↑/↓ Pages | j/k Select | / Search | f State filter | o Sort | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | f State filter | o Sort | s Start | x Stop | X Bulk stop | r Restart | d Remove | D Bulk remove | l Logs | q Quit"
 }
 
 func imageFooterHelp(m Model) string {
 	if m.Pages.Images.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
 	}
+	if m.Pages.Images.PendingRemove {
+		return "↑/↓ Pages | y Confirm remove | esc Cancel | q Quit"
+	}
+	if m.Pages.Images.PendingBulkRemove {
+		return "↑/↓ Pages | y Confirm bulk remove | esc Cancel | q Quit"
+	}
+	if m.Pages.Images.PendingPrune {
+		return "↑/↓ Pages | y Confirm prune | esc Cancel | q Quit"
+	}
 
-	return "↑/↓ Pages | j/k Select | / Search | esc Clear | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | d Remove | D Bulk remove | p Prune | esc Clear | q Quit"
 }
 
 func volumeFooterHelp(m Model) string {
 	if m.Pages.Volumes.PendingRemove {
-		return "↑/↓ Pages | j/k Select | y Confirm delete | esc Cancel | q Quit"
+		return "↑/↓ Pages | y Confirm delete | esc Cancel | q Quit"
+	}
+	if m.Pages.Volumes.PendingBulkRemove {
+		return "↑/↓ Pages | y Confirm bulk delete | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | d Delete | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
 }
 
 func containerFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Containers.Busy,
 		"Running container action",
-		selectedContainerName(m),
+		m.selectedContainerStatusTarget(),
 		m.Pages.Containers.LastError,
 		m.Pages.Containers.LastAction,
+	)
+}
+
+func imageFooterStatus(m Model) string {
+	return statusLine(
+		m.Pages.Images.Busy,
+		"Running image action",
+		m.selectedImageStatusTarget(),
+		m.Pages.Images.LastError,
+		m.Pages.Images.LastAction,
 	)
 }
 
 func volumeFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Volumes.Busy,
-		"Deleting volume",
-		selectedVolumeName(m),
+		"Running volume action",
+		m.selectedVolumeStatusTarget(),
 		m.Pages.Volumes.LastError,
 		m.Pages.Volumes.LastAction,
 	)

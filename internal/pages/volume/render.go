@@ -11,6 +11,21 @@ import (
 func Render(width, height int, snapshot docker.Snapshot, state State, volumeError string) string {
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
+	markedCount := len(state.Marked)
+
+	if len(snapshot.Volumes) == 0 {
+		b.WriteString(components.Section("Volumes", innerWidth))
+		b.WriteString("Total Volumes: 0\n\n")
+		b.WriteString("No volumes found.")
+		bottom := components.RenderBottomErrorArea(innerWidth, height, "Volume Error", state.LastError, volumeError)
+		if bottom == "" {
+			return components.TrimBlock(b.String(), height)
+		}
+
+		topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
+		return components.TrimBlock(topBlock+"\n"+bottom, height)
+	}
+
 	selectedIndex := state.Selected
 	if selectedIndex < 0 {
 		selectedIndex = 0
@@ -39,11 +54,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 	b.WriteString(fmt.Sprintf("Total Volumes: %d\n\n", len(snapshot.Volumes)))
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d | Selected: %s | Action: [d] delete",
+			"Showing %d-%d of %d | Selected: %s | Marked: %d",
 			listStart+1,
 			listEnd,
 			len(snapshot.Volumes),
 			selected.Name,
+			markedCount,
 		),
 		innerWidth,
 	))
@@ -68,10 +84,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 
 	for i := listStart; i < listEnd; i++ {
 		item := snapshot.Volumes[i]
-		pointer := "  "
-		if i == selectedIndex {
-			pointer = "> "
-		}
+		pointer := rowMarker(i == selectedIndex, state.Marked[item.Name])
 
 		rows = append(rows, []string{
 			components.Fit(pointer, 2),
@@ -92,6 +105,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 		b.WriteString("... more below ...\n")
 	}
 
+	if state.PendingBulkRemove {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine(fmt.Sprintf("Delete %d marked volumes? Press y to confirm or esc to cancel.", markedCount), innerWidth))
+		b.WriteString("\n")
+	}
+
 	if state.PendingRemove {
 		b.WriteString("\n")
 		b.WriteString(components.ClipLine(fmt.Sprintf("Delete %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
@@ -105,4 +124,17 @@ func Render(width, height int, snapshot docker.Snapshot, state State, volumeErro
 
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
 	return components.TrimBlock(topBlock+"\n"+bottom, height)
+}
+
+func rowMarker(selected, marked bool) string {
+	switch {
+	case selected && marked:
+		return ">*"
+	case selected:
+		return "> "
+	case marked:
+		return " *"
+	default:
+		return "  "
+	}
 }

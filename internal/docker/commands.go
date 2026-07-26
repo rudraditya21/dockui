@@ -14,15 +14,25 @@ type SnapshotMsg struct {
 type ContainerActionMsg struct {
 	Action    ContainerAction
 	Container string
+	Targets   []string
 	Output    string
 	Err       string
 }
 
+type ImageActionMsg struct {
+	Action  ImageAction
+	Image   string
+	Targets []string
+	Output  string
+	Err     string
+}
+
 type VolumeActionMsg struct {
-	Action VolumeAction
-	Volume string
-	Output string
-	Err    string
+	Action  VolumeAction
+	Volume  string
+	Targets []string
+	Output  string
+	Err     string
 }
 
 func Fetch(service *Service) tea.Cmd {
@@ -56,6 +66,55 @@ func RunContainerAction(service *Service, container string, action ContainerActi
 	}
 }
 
+func RunBulkContainerAction(service *Service, containers []string, action ContainerAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunBulkContainerAction(containers, action)
+
+		msg := ContainerActionMsg{
+			Action:  action,
+			Targets: append([]string(nil), containers...),
+			Output:  output,
+			Err:     err,
+		}
+		if len(containers) > 0 {
+			msg.Container = containers[0]
+		}
+
+		return msg
+	}
+}
+
+func RunImageAction(service *Service, image string, action ImageAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunImageAction(image, action)
+
+		return ImageActionMsg{
+			Action: action,
+			Image:  image,
+			Output: output,
+			Err:    err,
+		}
+	}
+}
+
+func RunBulkImageAction(service *Service, images []string, action ImageAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunBulkImageAction(images, action)
+
+		msg := ImageActionMsg{
+			Action:  action,
+			Targets: append([]string(nil), images...),
+			Output:  output,
+			Err:     err,
+		}
+		if len(images) > 0 {
+			msg.Image = images[0]
+		}
+
+		return msg
+	}
+}
+
 func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunVolumeAction(volume, action)
@@ -66,5 +125,23 @@ func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.C
 			Output: output,
 			Err:    err,
 		}
+	}
+}
+
+func RunBulkVolumeAction(service *Service, volumes []string, action VolumeAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunBulkVolumeAction(volumes, action)
+
+		msg := VolumeActionMsg{
+			Action:  action,
+			Targets: append([]string(nil), volumes...),
+			Output:  output,
+			Err:     err,
+		}
+		if len(volumes) > 0 {
+			msg.Volume = volumes[0]
+		}
+
+		return msg
 	}
 }

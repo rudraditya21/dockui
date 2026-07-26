@@ -10,6 +10,7 @@ import (
 
 func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	containers := FilteredContainers(snapshot.Containers, state)
+	markedCount := len(state.Marked)
 
 	var b strings.Builder
 
@@ -67,11 +68,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	b.WriteString("\n")
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d | Selected: %s | Sort: %s | Actions: [s] start [x] stop [r] restart [d] remove [l] logs",
+			"Showing %d-%d of %d | Selected: %s | Marked: %d | Sort: %s",
 			listStart+1,
 			listEnd,
 			len(containers),
 			selected.Name,
+			markedCount,
 			SortLabel(state.SortMode),
 		),
 		innerWidth,
@@ -114,9 +116,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		}
 
 		pointer := "  "
-		if i == selectedIndex {
-			pointer = "> "
-		}
+		pointer = rowMarker(i == selectedIndex, state.Marked[item.Name])
 
 		rowCells := []string{
 			components.Fit(pointer, 2),
@@ -143,6 +143,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		b.WriteString("\n")
 	}
 
+	if state.PendingBulkRemove {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %d marked containers? Press y to confirm or esc to cancel.", markedCount), innerWidth))
+		b.WriteString("\n")
+	}
+
 	if state.PendingRemove {
 		b.WriteString("\n")
 		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
@@ -164,4 +170,17 @@ func firstError(primary, fallback string) string {
 	}
 
 	return strings.TrimSpace(fallback)
+}
+
+func rowMarker(selected, marked bool) string {
+	switch {
+	case selected && marked:
+		return ">*"
+	case selected:
+		return "> "
+	case marked:
+		return " *"
+	default:
+		return "  "
+	}
 }

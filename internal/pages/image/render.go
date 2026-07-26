@@ -11,6 +11,7 @@ import (
 func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	images := FilteredImages(snapshot.Images, state)
 	innerWidth := components.MaxInt(24, width-4)
+	markedCount := len(state.Marked)
 
 	var b strings.Builder
 	b.WriteString(components.Section("Images", innerWidth))
@@ -25,7 +26,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 
 	if len(images) == 0 {
 		b.WriteString("No images match the current search.")
-		return components.TrimBlock(b.String(), height)
+		return renderWithImageError(b.String(), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
 	}
 
 	selectedIndex := state.Selected
@@ -49,12 +50,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d | Selected: %s:%s",
+			"Showing %d-%d of %d | Selected: %s | Marked: %d",
 			listStart+1,
 			listEnd,
 			len(images),
-			selected.Repository,
-			selected.Tag,
+			imageLabel(selected),
+			markedCount,
 		),
 		innerWidth,
 	))
@@ -74,10 +75,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 
 	for i := listStart; i < listEnd; i++ {
 		image := images[i]
-		pointer := "  "
-		if i == selectedIndex {
-			pointer = "> "
-		}
+		pointer := rowMarker(i == selectedIndex, state.Marked[image.ID])
 
 		rows = append(rows, []string{
 			components.Fit(pointer, 2),
@@ -94,7 +92,23 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		b.WriteString("... more below ...\n")
 	}
 
-	return components.TrimBlock(b.String(), height)
+	if state.PendingBulkRemove {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %d marked images? Press y to confirm or esc to cancel.", markedCount), innerWidth))
+		b.WriteString("\n")
+	}
+	if state.PendingRemove {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", imageLabel(selected)), innerWidth))
+		b.WriteString("\n")
+	}
+	if state.PendingPrune {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine("Prune dangling images? Press y to confirm or esc to cancel.", innerWidth))
+		b.WriteString("\n")
+	}
+
+	return renderWithImageError(b.String(), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
 }
 
 func shortID(value string) string {
@@ -104,4 +118,48 @@ func shortID(value string) string {
 	}
 
 	return value[:12]
+}
+
+func imageLabel(image docker.Image) string {
+	repository := strings.TrimSpace(image.Repository)
+	tag := strings.TrimSpace(image.Tag)
+	switch {
+	case repository == "":
+		return shortID(image.ID)
+	case tag == "":
+		return repository
+	default:
+		return repository + ":" + tag
+	}
+}
+
+func renderWithImageError(top string, innerWidth, height int, actionError, pageError string) string {
+	bottom := components.RenderBottomErrorArea(innerWidth, height, "Image Error", actionError, pageError)
+	if bottom == "" {
+		return components.TrimBlock(top, height)
+	}
+
+	topBlock := components.TrimBlock(top, components.MaxInt(1, (height*3)/4))
+	return components.TrimBlock(topBlock+"\n"+bottom, height)
+}
+
+func firstError(primary, fallback string) string {
+	if strings.TrimSpace(primary) != "" {
+		return primary
+	}
+
+	return strings.TrimSpace(fallback)
+}
+
+func rowMarker(selected, marked bool) string {
+	switch {
+	case selected && marked:
+		return ">*"
+	case selected:
+		return "> "
+	case marked:
+		return " *"
+	default:
+		return "  "
+	}
 }

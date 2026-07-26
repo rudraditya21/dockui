@@ -127,6 +127,13 @@ const (
 	LogsContainerAction    ContainerAction = "logs"
 )
 
+type ImageAction string
+
+const (
+	RemoveImageAction ImageAction = "remove"
+	PruneImageAction  ImageAction = "prune"
+)
+
 type VolumeAction string
 
 const (
