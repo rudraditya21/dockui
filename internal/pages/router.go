@@ -11,9 +11,9 @@ var registry = map[ID]Page{
 	SettingsPage:   Settings{},
 }
 
-func Render(id ID, width, height int, snapshot docker.Snapshot) string {
+func Render(id ID, width, height int, snapshot docker.Snapshot, state State) string {
 	if page, ok := registry[id]; ok {
-		return page.Render(width, height, snapshot)
+		return page.Render(width, height, snapshot, state)
 	}
 
 	return "Unknown page"

@@ -9,7 +9,7 @@ import (
 
 type Volumes struct{}
 
-func (Volumes) Render(width, height int, snapshot docker.Snapshot) string {
+func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	if err := firstError(snapshot.Errors.Volumes, snapshot.Errors.General); err != "" {
 		return pageError("Volumes", err, width)
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/rudraditya21/dockui/internal/constants"
 	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/metrics"
+	"github.com/rudraditya21/dockui/internal/pages"
 )
 
 func (m Model) Init() tea.Cmd {
@@ -44,13 +45,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case docker.SnapshotMsg:
 		m.Snapshot = msg.Snapshot
+		m.clampContainerState()
 
 		return m, docker.Tick(
 			m.Docker,
 			constants.RefreshInterval,
 		)
 
+	case docker.ContainerActionMsg:
+		return m, m.applyContainerAction(msg)
+
 	case tea.KeyMsg:
+		if m.Navigation.CurrentPage() == pages.ContainersPage {
+			if cmd := m.handleContainersKey(msg.String()); cmd != nil {
+				return m, cmd
+			}
+		}
 
 		switch msg.String() {
 

@@ -9,7 +9,7 @@ import (
 
 type Compose struct{}
 
-func (Compose) Render(width, height int, snapshot docker.Snapshot) string {
+func (Compose) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	if err := firstError(snapshot.Errors.Projects, snapshot.Errors.General); err != "" {
 		return pageError("Docker Compose", err, width)
 	}

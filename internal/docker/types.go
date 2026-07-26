@@ -59,3 +59,13 @@ type Snapshot struct {
 	Networks   []Network
 	Projects   []Project
 }
+
+type ContainerAction string
+
+const (
+	StartContainerAction   ContainerAction = "start"
+	StopContainerAction    ContainerAction = "stop"
+	RestartContainerAction ContainerAction = "restart"
+	RemoveContainerAction  ContainerAction = "remove"
+	LogsContainerAction    ContainerAction = "logs"
+)

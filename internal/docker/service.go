@@ -72,6 +72,28 @@ func (s *Service) Snapshot() Snapshot {
 	return snapshot
 }
 
+func (s *Service) RunContainerAction(container string, action ContainerAction) (string, string) {
+	switch action {
+	case StartContainerAction:
+		return runContainerMutation("start", container)
+	case StopContainerAction:
+		return runContainerMutation("stop", container)
+	case RestartContainerAction:
+		return runContainerMutation("restart", container)
+	case RemoveContainerAction:
+		return runContainerMutation("rm", "-f", container)
+	case LogsContainerAction:
+		stdout, stderr, err := runDocker("logs", "--tail", "200", container)
+		if err != nil {
+			return "", formatCommandError("docker logs", stderr, err)
+		}
+
+		return strings.TrimSpace(stdout), ""
+	default:
+		return "", fmt.Sprintf("unsupported container action: %s", action)
+	}
+}
+
 func (s *Service) info() (Info, string) {
 	stdout, stderr, err := runDocker("version", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
@@ -290,4 +312,18 @@ func formatCommandError(label, stderr string, err error) string {
 	}
 
 	return message
+}
+
+func runContainerMutation(args ...string) (string, string) {
+	stdout, stderr, err := runDocker(args...)
+	if err != nil {
+		return "", formatCommandError("docker "+strings.Join(args, " "), stderr, err)
+	}
+
+	output := strings.TrimSpace(stdout)
+	if output == "" {
+		output = "completed"
+	}
+
+	return output, ""
 }

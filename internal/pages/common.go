@@ -76,3 +76,50 @@ func minInt(a, b int) int {
 
 	return b
 }
+
+func fallbackText(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+
+	return value
+}
+
+func limitLines(value string, maxLines int) string {
+	if maxLines <= 0 {
+		return ""
+	}
+
+	lines := strings.Split(strings.TrimRight(value, "\n"), "\n")
+	if len(lines) <= maxLines {
+		return strings.Join(lines, "\n")
+	}
+
+	return strings.Join(lines[len(lines)-maxLines:], "\n")
+}
+
+func accordionLabel(title string, closed bool, hint string) string {
+	marker := "[-]"
+	if closed {
+		marker = "[+]"
+	}
+
+	if strings.TrimSpace(hint) == "" {
+		return marker + " " + title
+	}
+
+	return marker + " " + title + "  " + hint
+}
+
+func trimBlock(value string, maxLines int) string {
+	if maxLines <= 0 {
+		return ""
+	}
+
+	lines := strings.Split(strings.TrimRight(value, "\n"), "\n")
+	if len(lines) <= maxLines {
+		return strings.Join(lines, "\n")
+	}
+
+	return strings.Join(lines[:maxLines], "\n")
+}

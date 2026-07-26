@@ -22,6 +22,7 @@ func (m Model) View() string {
 
 	footer := ui.Footer(
 		m.Width,
+		footerHelp(m),
 	)
 
 	bodyHeight :=
@@ -40,6 +41,7 @@ func (m Model) View() string {
 		contentWidth,
 		bodyHeight,
 		m.Snapshot,
+		m.Pages,
 	)
 
 	content := styles.Content.

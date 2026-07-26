@@ -9,14 +9,14 @@ import (
 
 type Settings struct{}
 
-func (Settings) Render(width, height int, snapshot docker.Snapshot) string {
+func (Settings) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	var b strings.Builder
 
 	b.WriteString(section("Settings", width))
 	b.WriteString(fmt.Sprintf("Docker Engine : %s\n", connectionStatus(snapshot.Info.Connected)))
-	b.WriteString(fmt.Sprintf("Context       : %s\n", fallbackValue(snapshot.Info.Context, "unknown")))
-	b.WriteString(fmt.Sprintf("Client        : %s\n", fallbackValue(snapshot.Info.ClientVersion, "unknown")))
-	b.WriteString(fmt.Sprintf("Server        : %s\n", fallbackValue(snapshot.Info.ServerVersion, "unavailable")))
+	b.WriteString(fmt.Sprintf("Context       : %s\n", fallbackText(snapshot.Info.Context, "unknown")))
+	b.WriteString(fmt.Sprintf("Client        : %s\n", fallbackText(snapshot.Info.ClientVersion, "unknown")))
+	b.WriteString(fmt.Sprintf("Server        : %s\n", fallbackText(snapshot.Info.ServerVersion, "unavailable")))
 
 	if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
 		b.WriteString("\n")
@@ -33,12 +33,4 @@ func connectionStatus(connected bool) string {
 	}
 
 	return "Disconnected"
-}
-
-func fallbackValue(value, fallback string) string {
-	if strings.TrimSpace(value) == "" {
-		return fallback
-	}
-
-	return value
 }

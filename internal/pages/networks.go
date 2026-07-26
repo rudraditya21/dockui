@@ -9,7 +9,7 @@ import (
 
 type Networks struct{}
 
-func (Networks) Render(width, height int, snapshot docker.Snapshot) string {
+func (Networks) Render(width, height int, snapshot docker.Snapshot, state State) string {
 	if err := firstError(snapshot.Errors.Networks, snapshot.Errors.General); err != "" {
 		return pageError("Networks", err, width)
 	}
