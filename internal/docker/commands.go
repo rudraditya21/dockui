@@ -7,7 +7,8 @@ import (
 )
 
 type SnapshotMsg struct {
-	Snapshot Snapshot
+	Snapshot    Snapshot
+	RefreshedAt time.Time
 }
 
 type ContainerActionMsg struct {
@@ -27,15 +28,17 @@ type VolumeActionMsg struct {
 func Fetch(service *Service) tea.Cmd {
 	return func() tea.Msg {
 		return SnapshotMsg{
-			Snapshot: service.Snapshot(),
+			Snapshot:    service.Snapshot(),
+			RefreshedAt: time.Now(),
 		}
 	}
 }
 
 func Tick(service *Service, interval time.Duration) tea.Cmd {
-	return tea.Tick(interval, func(time.Time) tea.Msg {
+	return tea.Tick(interval, func(t time.Time) tea.Msg {
 		return SnapshotMsg{
-			Snapshot: service.Snapshot(),
+			Snapshot:    service.Snapshot(),
+			RefreshedAt: t,
 		}
 	})
 }

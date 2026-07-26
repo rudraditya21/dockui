@@ -45,6 +45,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case docker.SnapshotMsg:
 		m.Snapshot = msg.Snapshot
+		m.updateRefreshState(msg.Snapshot, msg.RefreshedAt)
 		m.Pages.System.DockerLoaded = true
 		m.clampContainerState()
 		m.clampVolumeState()

@@ -18,6 +18,7 @@ func (m Model) View() string {
 	header := ui.Header(
 		m.Width,
 		m.Stats,
+		headerRefreshStatus(m),
 	)
 
 	footer := ui.Footer(
