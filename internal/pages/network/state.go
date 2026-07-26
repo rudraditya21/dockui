@@ -3,19 +3,21 @@ package network
 import "github.com/rudraditya21/dockui/internal/docker"
 
 type State struct {
-	Selected       int
-	Busy           bool
-	PendingRemove  bool
-	LastAction     string
-	LastError      string
-	InspectOpen    bool
-	InspectNetwork string
-	InspectScroll  int
-	Details        docker.NetworkDetails
-	Search         SearchState
-	TypeFilter     string
-	SortMode       string
-	Prompt         PromptState
+	Selected         int
+	Busy             bool
+	PendingRemove    bool
+	LastAction       string
+	LastError        string
+	InspectOpen      bool
+	InspectNetwork   string
+	InspectScroll    int
+	InspectSection   int
+	InspectCollapsed map[string]bool
+	Details          docker.NetworkDetails
+	Search           SearchState
+	TypeFilter       string
+	SortMode         string
+	Prompt           PromptState
 }
 
 type SearchState struct {

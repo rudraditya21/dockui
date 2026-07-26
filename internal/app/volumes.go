@@ -3,13 +3,25 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 	volumepage "github.com/rudraditya21/dockui/internal/pages/volume"
 )
 
 func (m *Model) handleVolumesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Volumes.InspectOpen {
+		sections := volumepage.InspectSections(m.Pages.Volumes.Details)
 		switch msg.String() {
+		case "j":
+			m.Pages.Volumes.InspectSection = moveSelection(m.Pages.Volumes.InspectSection, len(sections), 1)
+			return nil, true
+		case "k":
+			m.Pages.Volumes.InspectSection = moveSelection(m.Pages.Volumes.InspectSection, len(sections), -1)
+			return nil, true
+		case "enter", " ":
+			key := components.SelectedDetailSectionKey(sections, m.Pages.Volumes.InspectSection)
+			m.Pages.Volumes.InspectCollapsed = toggleCollapsedSection(m.Pages.Volumes.InspectCollapsed, key)
+			return nil, true
 		case "w":
 			if m.Pages.Volumes.InspectScroll > 0 {
 				m.Pages.Volumes.InspectScroll--

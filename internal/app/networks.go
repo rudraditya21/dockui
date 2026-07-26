@@ -5,13 +5,25 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 	networkpage "github.com/rudraditya21/dockui/internal/pages/network"
 )
 
 func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Networks.InspectOpen {
+		sections := networkpage.InspectSections(m.Pages.Networks.Details)
 		switch msg.String() {
+		case "j":
+			m.Pages.Networks.InspectSection = moveSelection(m.Pages.Networks.InspectSection, len(sections), 1)
+			return nil, true
+		case "k":
+			m.Pages.Networks.InspectSection = moveSelection(m.Pages.Networks.InspectSection, len(sections), -1)
+			return nil, true
+		case "enter", " ":
+			key := components.SelectedDetailSectionKey(sections, m.Pages.Networks.InspectSection)
+			m.Pages.Networks.InspectCollapsed = toggleCollapsedSection(m.Pages.Networks.InspectCollapsed, key)
+			return nil, true
 		case "w":
 			if m.Pages.Networks.InspectScroll > 0 {
 				m.Pages.Networks.InspectScroll--

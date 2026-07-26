@@ -50,7 +50,7 @@ func containerFooterHelp(m Model) string {
 
 func imageFooterHelp(m Model) string {
 	if m.Pages.Images.InspectOpen {
-		return "↑/↓ Pages | w/s Scroll inspect | i Reload inspect | esc Close inspect | q Quit"
+		return "↑/↓ Pages | j/k Section | enter Toggle | w/s Scroll inspect | i Reload inspect | esc Close inspect | q Quit"
 	}
 	if m.Pages.Images.HistoryOpen {
 		return "↑/↓ Pages | w/s Scroll history | h Reload history | esc Close history | q Quit"
@@ -79,7 +79,7 @@ func imageFooterHelp(m Model) string {
 
 func volumeFooterHelp(m Model) string {
 	if m.Pages.Volumes.InspectOpen {
-		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+		return "↑/↓ Pages | j/k Section | enter Toggle | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
 	if m.Pages.Volumes.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
@@ -96,7 +96,7 @@ func volumeFooterHelp(m Model) string {
 
 func networkFooterHelp(m Model) string {
 	if m.Pages.Networks.InspectOpen {
-		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+		return "↑/↓ Pages | j/k Section | enter Toggle | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
 	if m.Pages.Networks.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
@@ -116,7 +116,7 @@ func networkFooterHelp(m Model) string {
 
 func composeFooterHelp(m Model) string {
 	if m.Pages.Compose.DetailsOpen {
-		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+		return "↑/↓ Pages | j/k Section | enter Toggle | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
 	if m.Pages.Compose.LogsOpen {
 		return "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"

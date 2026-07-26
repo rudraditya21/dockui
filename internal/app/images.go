@@ -3,13 +3,25 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 	imagepage "github.com/rudraditya21/dockui/internal/pages/image"
 )
 
 func (m *Model) handleImagesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Images.InspectOpen {
+		sections := imagepage.InspectSections(m.Pages.Images.Inspect)
 		switch msg.String() {
+		case "j":
+			m.Pages.Images.InspectSection = moveSelection(m.Pages.Images.InspectSection, len(sections), 1)
+			return nil, true
+		case "k":
+			m.Pages.Images.InspectSection = moveSelection(m.Pages.Images.InspectSection, len(sections), -1)
+			return nil, true
+		case "enter", " ":
+			key := components.SelectedDetailSectionKey(sections, m.Pages.Images.InspectSection)
+			m.Pages.Images.InspectCollapsed = toggleCollapsedSection(m.Pages.Images.InspectCollapsed, key)
+			return nil, true
 		case "w":
 			if m.Pages.Images.InspectScroll > 0 {
 				m.Pages.Images.InspectScroll--

@@ -14,6 +14,8 @@ type State struct {
 	LastError          string
 	InspectOpen        bool
 	InspectScroll      int
+	InspectSection     int
+	InspectCollapsed   map[string]bool
 	Inspect            docker.ImageDetails
 	HistoryOpen        bool
 	HistoryScroll      int

@@ -104,6 +104,8 @@ func (m *Model) clearImageFeedback() {
 func (m *Model) clearImageInspect() {
 	m.Pages.Images.InspectOpen = false
 	m.Pages.Images.InspectScroll = 0
+	m.Pages.Images.InspectSection = 0
+	m.Pages.Images.InspectCollapsed = nil
 	m.Pages.Images.Inspect = docker.ImageDetails{}
 }
 
@@ -124,6 +126,8 @@ func (m *Model) clearVolumeInspect() {
 	m.Pages.Volumes.InspectOpen = false
 	m.Pages.Volumes.InspectVolume = ""
 	m.Pages.Volumes.InspectScroll = 0
+	m.Pages.Volumes.InspectSection = 0
+	m.Pages.Volumes.InspectCollapsed = nil
 	m.Pages.Volumes.Details = docker.VolumeDetails{}
 }
 
@@ -131,6 +135,8 @@ func (m *Model) clearNetworkInspect() {
 	m.Pages.Networks.InspectOpen = false
 	m.Pages.Networks.InspectNetwork = ""
 	m.Pages.Networks.InspectScroll = 0
+	m.Pages.Networks.InspectSection = 0
+	m.Pages.Networks.InspectCollapsed = nil
 	m.Pages.Networks.Details = docker.NetworkDetails{}
 }
 
@@ -152,6 +158,8 @@ func (m *Model) clearComposeDetails() {
 	m.Pages.Compose.DetailsOpen = false
 	m.Pages.Compose.DetailsProject = ""
 	m.Pages.Compose.DetailsScroll = 0
+	m.Pages.Compose.DetailsSection = 0
+	m.Pages.Compose.DetailsCollapsed = nil
 	m.Pages.Compose.Details = docker.ComposeDetails{}
 }
 
@@ -309,7 +317,6 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 	m.Pages.Networks.LastError = ""
 
 	if msg.Action == docker.InspectNetworkAction {
-		m.clearNetworkInspect()
 		m.Pages.Networks.InspectOpen = true
 		m.Pages.Networks.InspectNetwork = msg.Network
 		m.Pages.Networks.InspectScroll = 0

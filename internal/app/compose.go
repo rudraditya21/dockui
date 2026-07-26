@@ -3,13 +3,25 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 	composepage "github.com/rudraditya21/dockui/internal/pages/compose"
 )
 
 func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Compose.DetailsOpen {
+		sections := composepage.DetailsSections(m.Pages.Compose.Details)
 		switch msg.String() {
+		case "j":
+			m.Pages.Compose.DetailsSection = moveSelection(m.Pages.Compose.DetailsSection, len(sections), 1)
+			return nil, true
+		case "k":
+			m.Pages.Compose.DetailsSection = moveSelection(m.Pages.Compose.DetailsSection, len(sections), -1)
+			return nil, true
+		case "enter", " ":
+			key := components.SelectedDetailSectionKey(sections, m.Pages.Compose.DetailsSection)
+			m.Pages.Compose.DetailsCollapsed = toggleCollapsedSection(m.Pages.Compose.DetailsCollapsed, key)
+			return nil, true
 		case "w":
 			if m.Pages.Compose.DetailsScroll > 0 {
 				m.Pages.Compose.DetailsScroll--

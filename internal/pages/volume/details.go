@@ -4,86 +4,60 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
-
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
 )
 
 func RenderInspect(width, height int, selected docker.Volume, state State) string {
-	lines := volumeDetailLines(state.Details)
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
-	start, end := detailWindow(len(lines), state.InspectScroll, visible)
-
-	var content strings.Builder
-	titleStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true)
-	metaStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#CBD5E1"))
-	hintStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	content.WriteString(titleStyle.Render("Volume Details"))
-	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
-	content.WriteString("\n")
-	content.WriteString(metaStyle.Render(truncateLine(volumeDetailsMeta(selected, start, end, len(lines)), innerWidth)))
-	content.WriteString("\n\n")
-
-	if start > 0 {
-		content.WriteString(hintStyle.Render("... more above ..."))
-		content.WriteString("\n")
-	}
-	for _, line := range lines[start:end] {
-		content.WriteString(truncateLine(line, innerWidth))
-		content.WriteString("\n")
-	}
-	if end < len(lines) {
-		content.WriteString(hintStyle.Render("... more below ..."))
-		content.WriteString("\n")
-	}
-
-	return components.TrimBlock(content.String(), height)
+	sections := InspectSections(state.Details)
+	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
+	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
+	meta := volumeDetailsMeta(selected, sections, state.InspectSection, start, end, len(lines))
+	return components.RenderDetailLines("Volume Details", meta, width, height, state.InspectScroll, lines)
 }
 
-func volumeDetailsMeta(selected docker.Volume, start, end, total int) string {
+func volumeDetailsMeta(selected docker.Volume, sections []components.DetailSection, section, start, end, total int) string {
 	rangeText := "no details"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
 	}
 
-	return fmt.Sprintf("%s | driver=%s | [w] up [s] down [i] reload [esc] close | %s", selected.Name, selected.Driver, rangeText)
+	return fmt.Sprintf(
+		"%s | driver=%s | section=%s | [j/k] section [enter] toggle [w/s] scroll [i] reload [esc] close | %s",
+		selected.Name,
+		selected.Driver,
+		components.SelectedDetailSectionTitle(sections, section),
+		rangeText,
+	)
 }
 
-func volumeDetailLines(details docker.VolumeDetails) []string {
-	lines := []string{
-		"Overview",
-		"--------",
-		"Name: " + fallbackDetail(details.Name),
-		"Driver: " + fallbackDetail(details.Driver),
-		"Scope: " + fallbackDetail(details.Scope),
-		"Created: " + fallbackDetail(details.CreatedAt),
-		"Mountpoint: " + fallbackDetail(details.Mountpoint),
-		"Size: " + fallbackDetail(details.Size),
-		"Usage Source: " + fallbackDetail(details.UsageSource),
-		"",
+func InspectSections(details docker.VolumeDetails) []components.DetailSection {
+	return []components.DetailSection{
+		{
+			Key:   "overview",
+			Title: "Overview",
+			Lines: []string{
+				"Name: " + fallbackDetail(details.Name),
+				"Driver: " + fallbackDetail(details.Driver),
+				"Scope: " + fallbackDetail(details.Scope),
+				"Created: " + fallbackDetail(details.CreatedAt),
+				"Mountpoint: " + fallbackDetail(details.Mountpoint),
+				"Size: " + fallbackDetail(details.Size),
+				"Usage Source: " + fallbackDetail(details.UsageSource),
+			},
+		},
+		section("attached", "Attached Containers", details.AttachedContainers),
+		section("labels", "Labels", details.Labels),
+		section("options", "Options", details.Options),
 	}
-
-	lines = appendSection(lines, "Attached Containers", details.AttachedContainers)
-	lines = appendSection(lines, "Labels", details.Labels)
-	lines = appendSection(lines, "Options", details.Options)
-	return lines
 }
 
-func appendSection(lines []string, title string, values []string) []string {
-	lines = append(lines, title)
-	lines = append(lines, strings.Repeat("-", len(title)))
-	if len(values) == 0 {
-		lines = append(lines, "-")
-		lines = append(lines, "")
-		return lines
+func section(key, title string, values []string) components.DetailSection {
+	return components.DetailSection{
+		Key:   key,
+		Title: title,
+		Lines: append([]string(nil), values...),
 	}
-	lines = append(lines, values...)
-	lines = append(lines, "")
-	return lines
 }
 
 func fallbackDetail(value string) string {
@@ -107,21 +81,4 @@ func truncateLine(value string, width int) string {
 		return "…"
 	}
 	return string(runes[:width-1]) + "…"
-}
-
-func detailWindow(total, offset, visible int) (int, int) {
-	if total <= 0 {
-		return 0, 0
-	}
-	if visible <= 0 || visible >= total {
-		return 0, total
-	}
-	if offset < 0 {
-		offset = 0
-	}
-	maxStart := total - visible
-	if offset > maxStart {
-		offset = maxStart
-	}
-	return offset, offset + visible
 }

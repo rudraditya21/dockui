@@ -13,6 +13,8 @@ type State struct {
 	InspectOpen       bool
 	InspectVolume     string
 	InspectScroll     int
+	InspectSection    int
+	InspectCollapsed  map[string]bool
 	Details           docker.VolumeDetails
 	Search            SearchState
 	ScopeFilter       string
