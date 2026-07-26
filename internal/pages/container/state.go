@@ -14,6 +14,12 @@ type State struct {
 	DetailsContainer  string
 	DetailsScroll     int
 	Details           docker.ContainerDetails
+	ExecPrompt        PromptState
+	ExecOpen          bool
+	ExecContainer     string
+	ExecCommand       string
+	ExecOutput        string
+	ExecScroll        int
 	LogsOpen          bool
 	LogsContainer     string
 	LogsOutput        string
@@ -30,4 +36,9 @@ type State struct {
 type SearchState struct {
 	Active bool
 	Query  string
+}
+
+type PromptState struct {
+	Active bool
+	Value  string
 }

@@ -1,11 +1,18 @@
 package app
 
 import (
+	"os/exec"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 )
+
+type containerShellFinishedMsg struct {
+	container string
+	err       error
+}
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Containers.DetailsOpen {
@@ -22,6 +29,28 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			return m.runContainerInspect(), true
 		case "esc":
 			m.clearContainerDetails()
+			return nil, true
+		}
+
+		return nil, false
+	}
+
+	if m.Pages.Containers.ExecOpen {
+		switch msg.String() {
+		case "w":
+			if m.Pages.Containers.ExecScroll > 0 {
+				m.Pages.Containers.ExecScroll--
+			}
+			return nil, true
+		case "s":
+			m.Pages.Containers.ExecScroll++
+			return nil, true
+		case "e":
+			m.Pages.Containers.ExecPrompt = containerpage.PromptState{Active: true, Value: m.Pages.Containers.ExecCommand}
+			m.clearContainerExec()
+			return nil, true
+		case "esc":
+			m.clearContainerExec()
 			return nil, true
 		}
 
@@ -73,6 +102,10 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
+	if m.Pages.Containers.ExecPrompt.Active {
+		return m.handleContainerExecPromptInput(msg), true
+	}
+
 	if m.Pages.Containers.Search.Active {
 		m.handleContainerSearchInput(msg)
 		return nil, true
@@ -84,6 +117,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		return nil, true
 	case "j":
 		m.moveContainerSelection(1)
@@ -103,6 +137,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		m.clampContainerState()
 		return nil, true
 	case "o":
@@ -110,8 +145,21 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		m.clampContainerState()
 		return nil, true
+	case "e":
+		if m.selectedContainer() == nil {
+			return nil, true
+		}
+		m.clearContainerFeedback()
+		m.clearContainerLogs()
+		m.clearContainerDetails()
+		m.clearContainerExec()
+		m.Pages.Containers.ExecPrompt = containerpage.PromptState{Active: true}
+		return nil, true
+	case "E":
+		return m.runContainerShell(), true
 	case "s":
 		return m.runContainerAction(docker.StartContainerAction), true
 	case "x":
@@ -162,6 +210,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.clearContainerFeedback()
 		m.clearContainerLogs()
 		m.clearContainerDetails()
+		m.clearContainerExec()
 		m.Pages.Containers.Search.Query = ""
 		m.Pages.Containers.StatusFilter = ""
 		m.clampContainerState()
@@ -169,6 +218,27 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	}
 
 	return nil, false
+}
+
+func (m *Model) handleContainerExecPromptInput(msg tea.KeyMsg) tea.Cmd {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
+		return nil
+	case tea.KeyEnter:
+		command := m.Pages.Containers.ExecPrompt.Value
+		m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
+		return m.runContainerExec(command)
+	case tea.KeyBackspace, tea.KeyDelete:
+		value := []rune(m.Pages.Containers.ExecPrompt.Value)
+		if len(value) > 0 {
+			m.Pages.Containers.ExecPrompt.Value = string(value[:len(value)-1])
+		}
+	case tea.KeyRunes, tea.KeySpace:
+		m.Pages.Containers.ExecPrompt.Value += searchInputText(msg)
+	}
+
+	return nil
 }
 
 func (m *Model) handleContainerLogSearchInput(msg tea.KeyMsg) {
@@ -200,6 +270,7 @@ func (m *Model) handleContainerSearchInput(msg tea.KeyMsg) {
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		m.clampContainerState()
 	case tea.KeyEnter:
 		m.Pages.Containers.Search.Active = false
@@ -212,12 +283,14 @@ func (m *Model) handleContainerSearchInput(msg tea.KeyMsg) {
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		m.clampContainerState()
 	case tea.KeyRunes, tea.KeySpace:
 		m.Pages.Containers.Search.Query += searchInputText(msg)
 		m.Pages.Containers.PendingRemove = false
 		m.Pages.Containers.PendingBulkRemove = false
 		m.clearContainerLogs()
+		m.clearContainerExec()
 		m.clampContainerState()
 	}
 }
@@ -229,6 +302,8 @@ func (m *Model) moveContainerSelection(delta int) {
 	m.Pages.Containers.PendingBulkRemove = false
 	m.clearContainerLogs()
 	m.clearContainerDetails()
+	m.clearContainerExec()
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 }
 
 func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -241,11 +316,17 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
+	if container.State != "running" {
+		m.setContainerActionError("exec requires a running container")
+		return nil
+	}
 
 	m.Pages.Containers.Busy = true
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
+	m.clearContainerExec()
 
 	return docker.RunContainerAction(m.Docker, container.Name, action)
 }
@@ -260,12 +341,18 @@ func (m *Model) runContainerLogs() tea.Cmd {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
+	if container.State != "running" {
+		m.setContainerActionError("shell requires a running container")
+		return nil
+	}
 
 	m.Pages.Containers.Busy = true
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
 	m.clearContainerDetails()
+	m.clearContainerExec()
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
 	return docker.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
 }
@@ -286,8 +373,56 @@ func (m *Model) runContainerInspect() tea.Cmd {
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
 	m.clearContainerLogs()
+	m.clearContainerExec()
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
 	return docker.RunContainerInspect(m.Docker, container.Name)
+}
+
+func (m *Model) runContainerExec(command string) tea.Cmd {
+	if m.Pages.Containers.Busy {
+		return nil
+	}
+
+	container := m.selectedContainer()
+	if container == nil {
+		m.setContainerActionError("no container selected")
+		return nil
+	}
+
+	m.Pages.Containers.Busy = true
+	m.Pages.Containers.PendingRemove = false
+	m.Pages.Containers.LastAction = ""
+	m.Pages.Containers.LastError = ""
+	m.clearContainerLogs()
+	m.clearContainerDetails()
+	m.clearContainerExec()
+
+	return docker.RunContainerExec(m.Docker, container.Name, command)
+}
+
+func (m *Model) runContainerShell() tea.Cmd {
+	container := m.selectedContainer()
+	if container == nil {
+		m.setContainerActionError("no container selected")
+		return nil
+	}
+
+	m.Pages.Containers.PendingRemove = false
+	m.Pages.Containers.LastAction = ""
+	m.Pages.Containers.LastError = ""
+	m.clearContainerLogs()
+	m.clearContainerDetails()
+	m.clearContainerExec()
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
+
+	cmd := exec.Command("docker", "exec", "-it", container.Name, "sh")
+	return tea.ExecProcess(cmd, func(err error) tea.Msg {
+		return containerShellFinishedMsg{
+			container: container.Name,
+			err:       err,
+		}
+	})
 }
 
 func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -339,6 +474,9 @@ func (m *Model) clampContainerState() {
 		if m.Pages.Containers.DetailsOpen {
 			m.clearContainerDetails()
 		}
+		if m.Pages.Containers.ExecOpen {
+			m.clearContainerExec()
+		}
 		return
 	}
 
@@ -367,6 +505,19 @@ func (m *Model) clampContainerState() {
 		}
 		if !found {
 			m.clearContainerDetails()
+		}
+	}
+
+	if m.Pages.Containers.ExecOpen && m.Pages.Containers.ExecContainer != "" {
+		found := false
+		for _, container := range containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers) {
+			if container.Name == m.Pages.Containers.ExecContainer {
+				found = true
+				break
+			}
+		}
+		if !found {
+			m.clearContainerExec()
 		}
 	}
 }

@@ -225,6 +225,7 @@ const (
 	RemoveContainerAction  ContainerAction = "remove"
 	LogsContainerAction    ContainerAction = "logs"
 	InspectContainerAction ContainerAction = "inspect"
+	ExecContainerAction    ContainerAction = "exec"
 )
 
 type ContainerLogsOptions struct {

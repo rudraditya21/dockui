@@ -80,6 +80,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case docker.ComposeActionMsg:
 		return m, m.applyComposeAction(msg)
 
+	case containerShellFinishedMsg:
+		if msg.err != nil {
+			m.setContainerActionError(msg.err.Error())
+			return m, nil
+		}
+		m.Pages.Containers.LastError = ""
+		m.Pages.Containers.LastAction = "shell closed for " + msg.container
+		return m, docker.Fetch(m.Docker)
+
 	case tea.KeyMsg:
 		if m.Navigation.CurrentPage() == pages.ContainersPage {
 			if cmd, handled := m.handleContainersKey(msg); handled {

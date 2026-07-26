@@ -75,9 +75,18 @@ func (m *Model) clearContainerDetails() {
 	m.Pages.Containers.Details = docker.ContainerDetails{}
 }
 
+func (m *Model) clearContainerExec() {
+	m.Pages.Containers.ExecOpen = false
+	m.Pages.Containers.ExecContainer = ""
+	m.Pages.Containers.ExecCommand = ""
+	m.Pages.Containers.ExecOutput = ""
+	m.Pages.Containers.ExecScroll = 0
+}
+
 func (m *Model) clearContainerFeedback() {
 	m.Pages.Containers.PendingRemove = false
 	m.Pages.Containers.PendingBulkRemove = false
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
 }
@@ -193,6 +202,7 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 
 	switch msg.Action {
 	case docker.InspectContainerAction:
+		m.clearContainerExec()
 		m.clearContainerLogs()
 		m.Pages.Containers.DetailsOpen = true
 		m.Pages.Containers.DetailsContainer = msg.Container
@@ -202,6 +212,7 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 		}
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded details for %s", msg.Container)
 	case docker.LogsContainerAction:
+		m.clearContainerExec()
 		m.clearContainerDetails()
 		m.Pages.Containers.LogsOpen = true
 		m.Pages.Containers.LogsContainer = msg.Container
@@ -211,7 +222,17 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 		}
 		m.Pages.Containers.LogTimestamps = msg.Logs.Timestamps
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
+	case docker.ExecContainerAction:
+		m.clearContainerDetails()
+		m.clearContainerLogs()
+		m.Pages.Containers.ExecOpen = true
+		m.Pages.Containers.ExecContainer = msg.Container
+		m.Pages.Containers.ExecCommand = msg.Command
+		m.Pages.Containers.ExecOutput = msg.Output
+		m.Pages.Containers.ExecScroll = 0
+		m.Pages.Containers.LastAction = fmt.Sprintf("ran exec command in %s", msg.Container)
 	default:
+		m.clearContainerExec()
 		m.clearContainerLogs()
 		m.clearContainerDetails()
 		if len(msg.Targets) > 0 {

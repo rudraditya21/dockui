@@ -18,6 +18,7 @@ type ContainerActionMsg struct {
 	Output    string
 	Err       string
 	Logs      ContainerLogsOptions
+	Command   string
 	Details   *ContainerDetails
 }
 
@@ -118,6 +119,20 @@ func RunContainerInspect(service *Service, container string) tea.Cmd {
 		}
 
 		return msg
+	}
+}
+
+func RunContainerExec(service *Service, container, command string) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunContainerExec(container, command)
+
+		return ContainerActionMsg{
+			Action:    ExecContainerAction,
+			Container: container,
+			Command:   command,
+			Output:    output,
+			Err:       err,
+		}
 	}
 }
 

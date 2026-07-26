@@ -24,6 +24,8 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 		}
 
 		return fmt.Sprintf("loaded details for %s", details.Name), ""
+	case ExecContainerAction:
+		return "", "use RunContainerExec for exec commands"
 	default:
 		return "", fmt.Sprintf("unsupported container action: %s", action)
 	}
@@ -42,6 +44,25 @@ func (s *Service) RunContainerLogs(container string, options ContainerLogsOption
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
+}
+
+func (s *Service) RunContainerExec(container, command string) (string, string) {
+	command = strings.TrimSpace(command)
+	if command == "" {
+		return "", "exec command cannot be empty"
+	}
+
+	stdout, stderr, err := runDocker("exec", container, "sh", "-lc", command)
+	if err != nil {
+		return "", formatCommandError("docker exec", stderr, err)
+	}
+
+	output := strings.TrimRight(stdout, "\n")
+	if strings.TrimSpace(output) == "" {
+		output = "command completed with no output"
+	}
+
+	return output, ""
 }
 
 func (s *Service) RunBulkContainerAction(containers []string, action ContainerAction) (string, string) {

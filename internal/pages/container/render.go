@@ -36,6 +36,9 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	}
 
 	selected := containers[selectedIndex]
+	if state.ExecOpen {
+		return RenderExec(width, height, selected, state)
+	}
 	if state.DetailsOpen {
 		return RenderDetails(width, height, selected, state)
 	}
@@ -66,6 +69,10 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	b.WriteString("\n")
 	if state.Search.Active {
 		b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
+		b.WriteString("\n")
+	}
+	if state.ExecPrompt.Active {
+		b.WriteString(components.ClipLine("Exec: "+state.ExecPrompt.Value, innerWidth))
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
@@ -155,6 +162,11 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	if state.PendingRemove {
 		b.WriteString("\n")
 		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
+		b.WriteString("\n")
+	}
+	if state.ExecPrompt.Active {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine("Enter a shell command to run inside the selected container.", innerWidth))
 		b.WriteString("\n")
 	}
 
