@@ -147,7 +147,8 @@ func (s *Service) containers() ([]Container, string) {
 	}
 
 	containers := make([]Container, 0, len(rows))
-	for _, row := range rows {
+	for i := len(rows) - 1; i >= 0; i-- {
+		row := rows[i]
 		containers = append(containers, Container{
 			ID:     row.ID,
 			Name:   row.Names,

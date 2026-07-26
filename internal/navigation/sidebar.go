@@ -7,7 +7,7 @@ import (
 	"github.com/rudraditya21/dockui/internal/styles"
 )
 
-func (n Navigation) View(height int) string {
+func (n Navigation) View(height int, details string) string {
 
 	var b strings.Builder
 
@@ -26,6 +26,13 @@ func (n Navigation) View(height int) string {
 		}
 
 		b.WriteRune('\n')
+	}
+
+	if strings.TrimSpace(details) != "" {
+		b.WriteString("\n")
+		b.WriteString(strings.Repeat("-", constants.SidebarWidth-4))
+		b.WriteString("\n")
+		b.WriteString(details)
 	}
 
 	return styles.Sidebar.

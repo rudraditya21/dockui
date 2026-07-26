@@ -29,16 +29,18 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 		selectedIndex = len(snapshot.Containers) - 1
 	}
 
+	selected := snapshot.Containers[selectedIndex]
+	if state.Containers.LogsOpen {
+		return renderContainerLogsView(width, height, selected, state)
+	}
+
 	nameWidth := 16
 	imageWidth := 20
 	idWidth := 12
 	stateWidth := 10
 	statusWidth := maxInt(16, width-nameWidth-imageWidth-idWidth-stateWidth-12)
-	topHeight := maxInt(10, (height*7)/10)
-	bottomHeight := maxInt(8, height-topHeight-1)
-	listRows := containerListRows(topHeight, len(snapshot.Containers))
+	listRows := containerListRows(height, len(snapshot.Containers))
 	listStart, listEnd := containerWindow(len(snapshot.Containers), selectedIndex, listRows)
-	selected := snapshot.Containers[selectedIndex]
 
 	b.WriteString(section("Containers", width))
 	b.WriteString(fmt.Sprintf("Total Containers: %d\n\n", len(snapshot.Containers)))
@@ -89,7 +91,7 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 				fit(container.Name, nameWidth),
 				fit(container.Image, imageWidth),
 				fit(shortID(container.ID), idWidth),
-				colorState(fit(containerState(container), stateWidth), container.State),
+				colorState(fit(containerState(container), stateWidth), containerState(container)),
 				fit(status, statusWidth),
 			),
 		)
@@ -99,51 +101,12 @@ func (Containers) Render(width, height int, snapshot docker.Snapshot, state Stat
 		b.WriteString("  ... more below ...\n")
 	}
 
-	topBlock := trimBlock(b.String(), topHeight)
-
-	var bottom strings.Builder
-
-	bottom.WriteString(strings.Repeat("-", maxInt(12, width-6)))
-	bottom.WriteString("\n")
 	if state.Containers.PendingRemove {
-		bottom.WriteString(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.\n\n", selected.Name))
-	}
-	logsClosed := !state.Containers.LogsOpen
-	bottom.WriteString(accordionLabel("Logs", logsClosed, "[l]"))
-	bottom.WriteString("\n")
-	if state.Containers.LogsOpen {
-		bottom.WriteString(fmt.Sprintf("  Container: %s\n", state.Containers.LogsContainer))
-		if strings.TrimSpace(state.Containers.LogsOutput) == "" {
-			bottom.WriteString("  No log output.\n")
-		} else {
-			logLines := strings.Split(strings.TrimRight(state.Containers.LogsOutput, "\n"), "\n")
-			logVisible := containerLogRows(bottomHeight, state)
-			logStart, logEnd := logWindow(len(logLines), state.Containers.LogScroll, logVisible)
-
-			bottom.WriteString(
-				fmt.Sprintf(
-					"  Lines %d-%d of %d\n",
-					logStart+1,
-					logEnd,
-					len(logLines),
-				),
-			)
-
-			if logStart > 0 {
-				bottom.WriteString("  ... more above ...\n")
-			}
-
-			for _, line := range logLines[logStart:logEnd] {
-				bottom.WriteString("  " + line + "\n")
-			}
-
-			if logEnd < len(logLines) {
-				bottom.WriteString("  ... more below ...\n")
-			}
-		}
+		b.WriteString("\n")
+		b.WriteString(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.\n", selected.Name))
 	}
 
-	return topBlock + "\n" + trimBlock(bottom.String(), bottomHeight)
+	return trimBlock(b.String(), height)
 }
 
 func shortID(value string) string {
@@ -192,6 +155,82 @@ func colorState(value, state string) string {
 	}
 }
 
+func renderContainerLogsView(width, height int, selected docker.Container, state State) string {
+	logLines := []string{}
+	if strings.TrimSpace(state.Containers.LogsOutput) != "" {
+		logLines = strings.Split(strings.TrimRight(state.Containers.LogsOutput, "\n"), "\n")
+	}
+
+	innerWidth := maxInt(12, width-4)
+	visible := maxInt(6, height-8)
+	logStart, logEnd := logWindow(len(logLines), state.Containers.LogScroll, visible)
+
+	var content strings.Builder
+	titleStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true)
+	metaStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#CBD5E1"))
+	hintStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
+
+	content.WriteString(titleStyle.Render("Container Logs"))
+	content.WriteString("\n")
+	content.WriteString(hintStyle.Render(strings.Repeat("-", maxInt(12, width-6))))
+	content.WriteString("\n")
+	content.WriteString(metaStyle.Render(truncateLine(containerLogsMeta(selected, logStart, logEnd, len(logLines)), innerWidth)))
+	content.WriteString("\n")
+	content.WriteString("\n")
+
+	if len(logLines) == 0 {
+		content.WriteString("No log output.\n")
+	} else {
+		if logStart > 0 {
+			content.WriteString(hintStyle.Render("... older above ..."))
+			content.WriteString("\n")
+		}
+		for _, line := range logLines[logStart:logEnd] {
+			content.WriteString(truncateLine(line, innerWidth))
+			content.WriteString("\n")
+		}
+		if logEnd < len(logLines) {
+			content.WriteString(hintStyle.Render("... newer below ..."))
+			content.WriteString("\n")
+		}
+	}
+
+	return trimBlock(content.String(), height)
+}
+
+func truncateLine(value string, width int) string {
+	value = strings.TrimSpace(value)
+	if width <= 0 {
+		return ""
+	}
+
+	runes := []rune(value)
+	if len(runes) <= width {
+		return value
+	}
+	if width == 1 {
+		return "…"
+	}
+
+	return string(runes[:width-1]) + "…"
+}
+
+func containerLogsMeta(selected docker.Container, logStart, logEnd, total int) string {
+	rangeText := "no output"
+	if total > 0 {
+		rangeText = fmt.Sprintf("%d-%d/%d", logStart+1, logEnd, total)
+	}
+
+	return fmt.Sprintf(
+		"%s | id=%s | state=%s | image=%s | [w] up [s] down [l] reload [esc] close | %s",
+		selected.Name,
+		shortID(selected.ID),
+		containerState(selected),
+		selected.Image,
+		rangeText,
+	)
+}
+
 func containerWindow(total, selected, visible int) (int, int) {
 	if total <= 0 {
 		return 0, 0
@@ -215,8 +254,8 @@ func containerWindow(total, selected, visible int) (int, int) {
 	return start, end
 }
 
-func containerListRows(topHeight, total int) int {
-	rows := topHeight - 7
+func containerListRows(height, total int) int {
+	rows := height - 7
 	if rows < 4 {
 		rows = 4
 	}
@@ -226,19 +265,6 @@ func containerListRows(topHeight, total int) int {
 
 	return rows
 }
-
-func containerLogRows(bottomHeight int, state State) int {
-	rows := bottomHeight - 5
-	if state.Containers.PendingRemove {
-		rows -= 2
-	}
-	if rows < 3 {
-		rows = 3
-	}
-
-	return rows
-}
-
 func logWindow(total, offset, visible int) (int, int) {
 	if total <= 0 {
 		return 0, 0

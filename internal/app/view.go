@@ -30,7 +30,7 @@ func (m Model) View() string {
 			lipgloss.Height(header) -
 			lipgloss.Height(footer)
 
-	sidebar := m.Navigation.View(bodyHeight)
+	sidebar := m.Navigation.View(bodyHeight, "")
 
 	contentWidth :=
 		m.Width -

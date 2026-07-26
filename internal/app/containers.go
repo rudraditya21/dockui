@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -11,18 +10,31 @@ import (
 )
 
 func (m *Model) handleContainersKey(key string) tea.Cmd {
+	if m.Pages.Containers.LogsOpen {
+		switch key {
+		case "w":
+			if m.Pages.Containers.LogScroll > 0 {
+				m.Pages.Containers.LogScroll--
+			}
+		case "s":
+			m.Pages.Containers.LogScroll++
+		case "l":
+			return m.runContainerAction(docker.LogsContainerAction)
+		case "esc":
+			m.Pages.Containers.LogsOpen = false
+			m.Pages.Containers.LogsOutput = ""
+			m.Pages.Containers.LogsContainer = ""
+			m.Pages.Containers.LogScroll = 0
+		}
+
+		return nil
+	}
+
 	switch key {
 	case "j":
 		m.moveContainerSelection(1)
 	case "k":
 		m.moveContainerSelection(-1)
-	case "pgup":
-		m.Pages.Containers.LogScroll -= 8
-		if m.Pages.Containers.LogScroll < 0 {
-			m.Pages.Containers.LogScroll = 0
-		}
-	case "pgdown":
-		m.Pages.Containers.LogScroll += 8
 	case "s":
 		return m.runContainerAction(docker.StartContainerAction)
 	case "x":
@@ -170,7 +182,7 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 		m.Pages.Containers.LogsOpen = true
 		m.Pages.Containers.LogsContainer = msg.Container
 		m.Pages.Containers.LogsOutput = msg.Output
-		m.Pages.Containers.LogScroll = 1 << 30
+		m.Pages.Containers.LogScroll = 0
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
 		return nil
 	default:
@@ -189,14 +201,14 @@ func footerHelp(m Model) string {
 		return base
 	}
 
-	help := "↑/↓ Pages | j/k Select | pgup/pgdn Scroll logs | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
+	help := "↑/↓ Pages | j/k Select | s Start | x Stop | r Restart | d Remove | l Logs | q Quit"
 
 	if m.Pages.Containers.PendingRemove {
-		help = "↑/↓ Pages | j/k Select | pgup/pgdn Scroll logs | y Confirm remove | esc Cancel | q Quit"
+		help = "↑/↓ Pages | j/k Select | y Confirm remove | esc Cancel | q Quit"
 	}
 
 	if m.Pages.Containers.LogsOpen {
-		help = "↑/↓ Pages | j/k Select | pgup/pgdn Scroll logs | s Start | x Stop | r Restart | d Remove | l Reload logs | esc Close logs | q Quit"
+		help = "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
 	}
 
 	status := containerFooterStatus(m)
@@ -237,17 +249,4 @@ func singleLine(value string) string {
 	}
 
 	return value
-}
-
-func truncateStatus(value string, maxLen int) string {
-	value = singleLine(value)
-	runes := []rune(strings.TrimSpace(value))
-	if len(runes) <= maxLen {
-		return string(runes)
-	}
-	if maxLen <= 1 {
-		return "…"
-	}
-
-	return string(runes[:maxLen-1]) + "…"
 }
