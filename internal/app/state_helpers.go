@@ -77,8 +77,21 @@ func (m *Model) clearImageFeedback() {
 	m.Pages.Images.PendingRemove = false
 	m.Pages.Images.PendingBulkRemove = false
 	m.Pages.Images.PendingPrune = false
+	m.Pages.Images.PendingPruneUnused = false
 	m.Pages.Images.LastAction = ""
 	m.Pages.Images.LastError = ""
+}
+
+func (m *Model) clearImageInspect() {
+	m.Pages.Images.InspectOpen = false
+	m.Pages.Images.InspectScroll = 0
+	m.Pages.Images.Inspect = docker.ImageDetails{}
+}
+
+func (m *Model) clearImageHistory() {
+	m.Pages.Images.HistoryOpen = false
+	m.Pages.Images.HistoryScroll = 0
+	m.Pages.Images.History = nil
 }
 
 func (m *Model) clearVolumeFeedback() {
@@ -170,12 +183,39 @@ func (m *Model) applyImageActionSuccess(msg docker.ImageActionMsg) {
 	m.Pages.Images.LastError = ""
 	m.Pages.Images.PendingBulkRemove = false
 	m.Pages.Images.PendingPrune = false
+	m.Pages.Images.PendingPruneUnused = false
 
-	if len(msg.Targets) > 0 || msg.Action == docker.PruneImageAction {
+	switch msg.Action {
+	case docker.InspectImageAction:
+		m.clearImageHistory()
+		m.Pages.Images.InspectOpen = true
+		m.Pages.Images.InspectScroll = 0
+		if msg.Details != nil {
+			m.Pages.Images.Inspect = *msg.Details
+		}
+		m.Pages.Images.LastAction = actionSummary(msg.Output, fmt.Sprintf("inspect %s", msg.Image))
+		return
+	case docker.HistoryImageAction:
+		m.clearImageInspect()
+		m.Pages.Images.HistoryOpen = true
+		m.Pages.Images.HistoryScroll = 0
+		m.Pages.Images.History = append([]docker.ImageHistoryEntry(nil), msg.History...)
+		m.Pages.Images.LastAction = actionSummary(msg.Output, fmt.Sprintf("history %s", msg.Image))
+		return
+	}
+
+	m.clearImageInspect()
+	m.clearImageHistory()
+
+	if len(msg.Targets) > 0 || msg.Action == docker.PruneImageAction || msg.Action == docker.PruneUnusedImageAction {
 		m.Pages.Images.Marked = nil
 	}
 
-	m.Pages.Images.LastAction = actionSummary(msg.Output, fmt.Sprintf("%s %s", msg.Action, msg.Image))
+	fallback := fmt.Sprintf("%s %s", msg.Action, msg.Image)
+	if msg.Target != "" {
+		fallback += " " + msg.Target
+	}
+	m.Pages.Images.LastAction = actionSummary(msg.Output, fallback)
 }
 
 func (m *Model) applyVolumeActionSuccess(msg docker.VolumeActionMsg) {

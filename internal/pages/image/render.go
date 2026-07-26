@@ -38,6 +38,12 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 	}
 
 	selected := images[selectedIndex]
+	if state.InspectOpen {
+		return renderWithImageError(RenderInspect(width, height, selected, state), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
+	}
+	if state.HistoryOpen {
+		return renderWithImageError(RenderHistory(width, height, selected, state), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
+	}
 	repoWidth := 28
 	tagWidth := 18
 	idWidth := 12
@@ -107,6 +113,16 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		b.WriteString(components.ClipLine("Prune dangling images? Press y to confirm or esc to cancel.", innerWidth))
 		b.WriteString("\n")
 	}
+	if state.PendingPruneUnused {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine("Prune unused images across the daemon? Press y to confirm or esc to cancel.", innerWidth))
+		b.WriteString("\n")
+	}
+	if state.Prompt.Active {
+		b.WriteString("\n")
+		b.WriteString(components.ClipLine(promptLabel(state.Prompt)+" "+state.Prompt.Value, innerWidth))
+		b.WriteString("\n")
+	}
 
 	return renderWithImageError(b.String(), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
 }
@@ -161,5 +177,14 @@ func rowMarker(selected, marked bool) string {
 		return " *"
 	default:
 		return "  "
+	}
+}
+
+func promptLabel(prompt PromptState) string {
+	switch prompt.Action {
+	case docker.TagImageAction:
+		return "Tag image as:"
+	default:
+		return "Input:"
 	}
 }

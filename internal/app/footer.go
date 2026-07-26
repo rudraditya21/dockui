@@ -41,6 +41,15 @@ func containerFooterHelp(m Model) string {
 }
 
 func imageFooterHelp(m Model) string {
+	if m.Pages.Images.InspectOpen {
+		return "↑/↓ Pages | w/s Scroll inspect | i Reload inspect | esc Close inspect | q Quit"
+	}
+	if m.Pages.Images.HistoryOpen {
+		return "↑/↓ Pages | w/s Scroll history | h Reload history | esc Close history | q Quit"
+	}
+	if m.Pages.Images.Prompt.Active {
+		return "Type image tag | enter Apply | esc Cancel | ctrl+c Quit"
+	}
 	if m.Pages.Images.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
 	}
@@ -53,8 +62,11 @@ func imageFooterHelp(m Model) string {
 	if m.Pages.Images.PendingPrune {
 		return "↑/↓ Pages | y Confirm prune | esc Cancel | q Quit"
 	}
+	if m.Pages.Images.PendingPruneUnused {
+		return "↑/↓ Pages | y Confirm prune unused | esc Cancel | q Quit"
+	}
 
-	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | d Remove | D Bulk remove | p Prune | esc Clear | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | i Inspect | h History | t Tag | d Remove | D Bulk remove | p Prune dangling | u Prune unused | esc Clear | q Quit"
 }
 
 func volumeFooterHelp(m Model) string {

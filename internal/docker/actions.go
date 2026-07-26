@@ -56,6 +56,10 @@ func (s *Service) RunBulkContainerAction(containers []string, action ContainerAc
 }
 
 func (s *Service) RunImageAction(image string, action ImageAction) (string, string) {
+	return s.RunImageActionWithTarget(image, "", action)
+}
+
+func (s *Service) RunImageActionWithTarget(image, target string, action ImageAction) (string, string) {
 	switch action {
 	case RemoveImageAction:
 		return runContainerMutation("rmi", "-f", image)
@@ -64,6 +68,31 @@ func (s *Service) RunImageAction(image string, action ImageAction) (string, stri
 			return "", err
 		}
 		return "pruned dangling images", ""
+	case PruneUnusedImageAction:
+		if _, err := runContainerMutation("image", "prune", "-a", "-f"); err != "" {
+			return "", err
+		}
+		return "pruned unused images", ""
+	case TagImageAction:
+		target = strings.TrimSpace(target)
+		if target == "" {
+			return "", "tag target cannot be empty"
+		}
+		return runContainerMutation("image", "tag", image, target)
+	case InspectImageAction:
+		details, err := s.RunImageInspect(image)
+		if err != "" {
+			return "", err
+		}
+		if len(details.RepoTags) > 0 {
+			return fmt.Sprintf("loaded inspect for %s", details.RepoTags[0]), ""
+		}
+		return fmt.Sprintf("loaded inspect for %s", image), ""
+	case HistoryImageAction:
+		if _, err := s.RunImageHistory(image); err != "" {
+			return "", err
+		}
+		return fmt.Sprintf("loaded history for %s", image), ""
 	default:
 		return "", fmt.Sprintf("unsupported image action: %s", action)
 	}

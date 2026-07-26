@@ -1,0 +1,128 @@
+package docker
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+)
+
+func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
+	stdout, stderr, err := runDocker("image", "inspect", image)
+	if err != nil {
+		return ImageDetails{}, formatCommandError("docker image inspect", stderr, err)
+	}
+
+	var inspections []struct {
+		ID           string   `json:"Id"`
+		RepoTags     []string `json:"RepoTags"`
+		RepoDigests  []string `json:"RepoDigests"`
+		Created      string   `json:"Created"`
+		Architecture string   `json:"Architecture"`
+		Os           string   `json:"Os"`
+		Size         int64    `json:"Size"`
+		VirtualSize  int64    `json:"VirtualSize"`
+		Config       struct {
+			User         string            `json:"User"`
+			WorkingDir   string            `json:"WorkingDir"`
+			Entrypoint   []string          `json:"Entrypoint"`
+			Cmd          []string          `json:"Cmd"`
+			Env          []string          `json:"Env"`
+			ExposedPorts map[string]any    `json:"ExposedPorts"`
+			Labels       map[string]string `json:"Labels"`
+		} `json:"Config"`
+		Metadata *struct {
+			LastTagTime string `json:"LastTagTime"`
+		} `json:"Metadata"`
+	}
+
+	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
+		return ImageDetails{}, fmt.Sprintf("parse docker image inspect output: %v", parseErr)
+	}
+	if len(inspections) == 0 {
+		return ImageDetails{}, "image inspect returned no data"
+	}
+
+	inspection := inspections[0]
+	exposedPorts := make([]string, 0, len(inspection.Config.ExposedPorts))
+	for port := range inspection.Config.ExposedPorts {
+		exposedPorts = append(exposedPorts, port)
+	}
+	sort.Strings(exposedPorts)
+
+	env := append([]string(nil), inspection.Config.Env...)
+	sort.Strings(env)
+
+	details := ImageDetails{
+		ID:           shortContainerID(inspection.ID),
+		RepoTags:     sortedCopy(inspection.RepoTags),
+		RepoDigests:  sortedCopy(inspection.RepoDigests),
+		CreatedAt:    formatCreatedAt(inspection.Created),
+		Size:         humanBytes(inspection.Size),
+		VirtualSize:  humanBytes(inspection.VirtualSize),
+		Architecture: fallbackSystemField(inspection.Architecture),
+		OS:           fallbackSystemField(inspection.Os),
+		User:         fallbackSystemField(inspection.Config.User),
+		WorkingDir:   fallbackSystemField(inspection.Config.WorkingDir),
+		Entrypoint:   joinCommand(inspection.Config.Entrypoint),
+		Command:      joinCommand(inspection.Config.Cmd),
+		Env:          env,
+		ExposedPorts: exposedPorts,
+		Labels:       sortedLabelPairs(inspection.Config.Labels),
+	}
+
+	if inspection.VirtualSize > inspection.Size {
+		details.SharedSize = humanBytes(inspection.VirtualSize - inspection.Size)
+	}
+	if inspection.Size > 0 {
+		details.UniqueSize = humanBytes(inspection.Size)
+	}
+	if details.SharedSize == "" {
+		details.SharedSize = "-"
+	}
+	if details.UniqueSize == "" {
+		details.UniqueSize = "-"
+	}
+
+	return details, ""
+}
+
+func (s *Service) RunImageHistory(image string) ([]ImageHistoryEntry, string) {
+	type historyRow struct {
+		ID           string `json:"ID"`
+		CreatedSince string `json:"CreatedSince"`
+		CreatedBy    string `json:"CreatedBy"`
+		Size         string `json:"Size"`
+		Comment      string `json:"Comment"`
+	}
+
+	rows, err := decodeJSONLines[historyRow]("history", "--no-trunc", "--format", "{{json .}}", image)
+	if err != "" {
+		return nil, err
+	}
+
+	history := make([]ImageHistoryEntry, 0, len(rows))
+	for _, row := range rows {
+		history = append(history, ImageHistoryEntry{
+			ID:           fallbackSystemField(strings.TrimSpace(row.ID)),
+			CreatedSince: fallbackSystemField(row.CreatedSince),
+			CreatedBy:    fallbackSystemField(row.CreatedBy),
+			Size:         fallbackSystemField(row.Size),
+			Comment:      fallbackSystemField(row.Comment),
+		})
+	}
+
+	return history, ""
+}
+
+func sortedCopy(values []string) []string {
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value != "" {
+			result = append(result, value)
+		}
+	}
+	sort.Strings(result)
+	return result
+}

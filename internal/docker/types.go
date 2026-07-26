@@ -103,6 +103,34 @@ type Image struct {
 	Size       string
 }
 
+type ImageDetails struct {
+	ID           string
+	RepoTags     []string
+	RepoDigests  []string
+	CreatedAt    string
+	Size         string
+	SharedSize   string
+	UniqueSize   string
+	VirtualSize  string
+	Architecture string
+	OS           string
+	User         string
+	WorkingDir   string
+	Entrypoint   string
+	Command      string
+	Env          []string
+	ExposedPorts []string
+	Labels       []string
+}
+
+type ImageHistoryEntry struct {
+	ID           string
+	CreatedSince string
+	CreatedBy    string
+	Size         string
+	Comment      string
+}
+
 type Volume struct {
 	Name               string
 	Driver             string
@@ -158,8 +186,12 @@ type ContainerLogsOptions struct {
 type ImageAction string
 
 const (
-	RemoveImageAction ImageAction = "remove"
-	PruneImageAction  ImageAction = "prune"
+	RemoveImageAction      ImageAction = "remove"
+	PruneImageAction       ImageAction = "prune"
+	PruneUnusedImageAction ImageAction = "prune-unused"
+	InspectImageAction     ImageAction = "inspect"
+	HistoryImageAction     ImageAction = "history"
+	TagImageAction         ImageAction = "tag"
 )
 
 type VolumeAction string

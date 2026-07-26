@@ -24,9 +24,12 @@ type ContainerActionMsg struct {
 type ImageActionMsg struct {
 	Action  ImageAction
 	Image   string
+	Target  string
 	Targets []string
 	Output  string
 	Err     string
+	Details *ImageDetails
+	History []ImageHistoryEntry
 }
 
 type VolumeActionMsg struct {
@@ -138,6 +141,20 @@ func RunImageAction(service *Service, image string, action ImageAction) tea.Cmd 
 	}
 }
 
+func RunImageActionWithTarget(service *Service, image, target string, action ImageAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunImageActionWithTarget(image, target, action)
+
+		return ImageActionMsg{
+			Action: action,
+			Image:  image,
+			Target: target,
+			Output: output,
+			Err:    err,
+		}
+	}
+}
+
 func RunBulkImageAction(service *Service, images []string, action ImageAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunBulkImageAction(images, action)
@@ -153,6 +170,36 @@ func RunBulkImageAction(service *Service, images []string, action ImageAction) t
 		}
 
 		return msg
+	}
+}
+
+func RunImageInspect(service *Service, image string) tea.Cmd {
+	return func() tea.Msg {
+		details, err := service.RunImageInspect(image)
+
+		msg := ImageActionMsg{
+			Action: InspectImageAction,
+			Image:  image,
+			Err:    err,
+		}
+		if err == "" {
+			msg.Details = &details
+		}
+
+		return msg
+	}
+}
+
+func RunImageHistory(service *Service, image string) tea.Cmd {
+	return func() tea.Msg {
+		history, err := service.RunImageHistory(image)
+
+		return ImageActionMsg{
+			Action:  HistoryImageAction,
+			Image:   image,
+			Err:     err,
+			History: history,
+		}
 	}
 }
 
