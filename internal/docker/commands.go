@@ -11,6 +11,12 @@ type SnapshotMsg struct {
 	RefreshedAt time.Time
 }
 
+type ContainerStatsMsg struct {
+	Stats       []ContainerLiveStats
+	Err         string
+	RefreshedAt time.Time
+}
+
 type ContainerActionMsg struct {
 	Action    ContainerAction
 	Container string
@@ -73,6 +79,30 @@ func Tick(service *Service, interval time.Duration) tea.Cmd {
 	return tea.Tick(interval, func(t time.Time) tea.Msg {
 		return SnapshotMsg{
 			Snapshot:    service.Snapshot(),
+			RefreshedAt: t,
+		}
+	})
+}
+
+func FetchContainerStats(service *Service) tea.Cmd {
+	return func() tea.Msg {
+		stats, err := service.ContainerLiveStats()
+
+		return ContainerStatsMsg{
+			Stats:       stats,
+			Err:         err,
+			RefreshedAt: time.Now(),
+		}
+	}
+}
+
+func TickContainerStats(service *Service, interval time.Duration) tea.Cmd {
+	return tea.Tick(interval, func(t time.Time) tea.Msg {
+		stats, err := service.ContainerLiveStats()
+
+		return ContainerStatsMsg{
+			Stats:       stats,
+			Err:         err,
 			RefreshedAt: t,
 		}
 	})

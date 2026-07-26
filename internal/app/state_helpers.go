@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/rudraditya21/dockui/internal/docker"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
@@ -364,4 +365,35 @@ func actionSummary(output, fallback string) string {
 	}
 
 	return fallback
+}
+
+func (m *Model) applyLiveContainerStats(stats []docker.ContainerLiveStats) {
+	if len(m.Snapshot.Containers) == 0 {
+		return
+	}
+
+	statsByID := make(map[string]docker.ContainerLiveStats, len(stats))
+	for _, stat := range stats {
+		statsByID[stat.ID] = stat
+	}
+
+	for i := range m.Snapshot.Containers {
+		container := &m.Snapshot.Containers[i]
+		if stat, ok := statsByID[container.ID]; ok {
+			container.CPU = stat.CPU
+			container.Memory = stat.Memory
+			container.MemoryPercent = stat.MemoryPercent
+			container.DiskIO = stat.DiskIO
+			container.NetworkIO = stat.NetworkIO
+			continue
+		}
+
+		if strings.TrimSpace(container.State) != "running" {
+			container.CPU = "-"
+			container.Memory = "-"
+			container.MemoryPercent = "-"
+			container.DiskIO = "-"
+			container.NetworkIO = "-"
+		}
+	}
 }

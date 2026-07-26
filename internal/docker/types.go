@@ -74,6 +74,15 @@ type Container struct {
 	NetworkIO     string
 }
 
+type ContainerLiveStats struct {
+	ID            string
+	CPU           string
+	Memory        string
+	MemoryPercent string
+	DiskIO        string
+	NetworkIO     string
+}
+
 type ContainerDetails struct {
 	ID            string
 	Name          string

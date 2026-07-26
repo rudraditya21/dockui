@@ -149,6 +149,31 @@ func (s *Service) containerStats() (map[string]containerStat, string) {
 	return result, ""
 }
 
+func (s *Service) ContainerLiveStats() ([]ContainerLiveStats, string) {
+	statsByID, err := s.containerStats()
+	if err != "" {
+		return nil, err
+	}
+
+	stats := make([]ContainerLiveStats, 0, len(statsByID))
+	for id, stat := range statsByID {
+		stats = append(stats, ContainerLiveStats{
+			ID:            id,
+			CPU:           fallbackMetric(stat.CPU, "-"),
+			Memory:        fallbackMetric(stat.Memory, "-"),
+			MemoryPercent: fallbackMetric(stat.MemoryPercent, "-"),
+			DiskIO:        fallbackMetric(stat.DiskIO, "-"),
+			NetworkIO:     fallbackMetric(stat.NetworkIO, "-"),
+		})
+	}
+
+	sort.Slice(stats, func(i, j int) bool {
+		return stats[i].ID < stats[j].ID
+	})
+
+	return stats, ""
+}
+
 type containerInspect struct {
 	CreatedUnix int64
 	PID         int
