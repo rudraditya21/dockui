@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"strings"
+
 	"github.com/rudraditya21/dockui/internal/docker"
 	composepage "github.com/rudraditya21/dockui/internal/pages/compose"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
@@ -58,11 +60,34 @@ func renderVolumesPage(width, height int, snapshot docker.Snapshot, state State)
 
 func renderNetworksPage(width, height int, snapshot docker.Snapshot, state State) string {
 	networkError := firstError(snapshot.Errors.Networks, snapshot.Errors.General)
-	if view, handled := collectionPageState("Networks", "Networks", width, state, snapshot, len(snapshot.Networks), networkError); handled {
-		return view
+	if !state.System.DockerLoaded {
+		return renderStatePage(
+			"Networks",
+			"Connecting to Docker",
+			"Waiting for the first networks snapshot from the Docker daemon.",
+			width,
+		)
 	}
 
-	return networkpage.Render(width, snapshot)
+	if disconnected(snapshot) {
+		body := "Docker Desktop or the Docker daemon is not reachable in the current context."
+		if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
+			body += "\n\nLast error:\n" + err
+		}
+
+		return renderStatePage("Networks", "Docker Unavailable", body, width)
+	}
+
+	if strings.TrimSpace(networkError) != "" && len(snapshot.Networks) == 0 {
+		return renderStatePage(
+			"Networks",
+			"Networks Unavailable",
+			"Docker is connected, but networks could not be loaded right now.\n\nLast error:\n"+networkError,
+			width,
+		)
+	}
+
+	return networkpage.Render(width, height, snapshot, state.Networks, networkError)
 }
 
 func renderComposePage(width, height int, snapshot docker.Snapshot, state State) string {

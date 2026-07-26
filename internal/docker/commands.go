@@ -35,6 +35,14 @@ type VolumeActionMsg struct {
 	Err     string
 }
 
+type NetworkActionMsg struct {
+	Action  NetworkAction
+	Network string
+	Target  string
+	Output  string
+	Err     string
+}
+
 func Fetch(service *Service) tea.Cmd {
 	return func() tea.Msg {
 		return SnapshotMsg{
@@ -143,5 +151,19 @@ func RunBulkVolumeAction(service *Service, volumes []string, action VolumeAction
 		}
 
 		return msg
+	}
+}
+
+func RunNetworkAction(service *Service, network, target string, action NetworkAction) tea.Cmd {
+	return func() tea.Msg {
+		output, err := service.RunNetworkAction(network, target, action)
+
+		return NetworkActionMsg{
+			Action:  action,
+			Network: network,
+			Target:  target,
+			Output:  output,
+			Err:     err,
+		}
 	}
 }

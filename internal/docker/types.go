@@ -139,3 +139,13 @@ type VolumeAction string
 const (
 	RemoveVolumeAction VolumeAction = "remove"
 )
+
+type NetworkAction string
+
+const (
+	CreateNetworkAction     NetworkAction = "create"
+	InspectNetworkAction    NetworkAction = "inspect"
+	RemoveNetworkAction     NetworkAction = "remove"
+	ConnectNetworkAction    NetworkAction = "connect"
+	DisconnectNetworkAction NetworkAction = "disconnect"
+)

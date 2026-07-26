@@ -10,6 +10,8 @@ func footerHelp(m Model) string {
 		return withFooterStatus(imageFooterHelp(m), imageFooterStatus(m))
 	case pages.VolumesPage:
 		return withFooterStatus(volumeFooterHelp(m), volumeFooterStatus(m))
+	case pages.NetworksPage:
+		return withFooterStatus(networkFooterHelp(m), networkFooterStatus(m))
 	default:
 		return "↑/↓ Pages | q Quit"
 	}
@@ -60,6 +62,23 @@ func volumeFooterHelp(m Model) string {
 	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | d Delete | D Bulk delete | q Quit"
 }
 
+func networkFooterHelp(m Model) string {
+	if m.Pages.Networks.InspectOpen {
+		return "↑/↓ Pages | w/s Scroll inspect | i Reload inspect | esc Close inspect | q Quit"
+	}
+	if m.Pages.Networks.Prompt.Active {
+		return "Type input | enter Apply | esc Cancel | ctrl+c Quit"
+	}
+	if m.Pages.Networks.PendingRemove {
+		return "↑/↓ Pages | y Confirm remove | esc Cancel | q Quit"
+	}
+	if m.selectedNetworkIsSystem() {
+		return "↑/↓ Pages | j/k Select | n Create | i Inspect | q Quit"
+	}
+
+	return "↑/↓ Pages | j/k Select | n Create | i Inspect | d Remove | c Connect | x Disconnect | q Quit"
+}
+
 func containerFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Containers.Busy,
@@ -87,6 +106,16 @@ func volumeFooterStatus(m Model) string {
 		m.selectedVolumeStatusTarget(),
 		m.Pages.Volumes.LastError,
 		m.Pages.Volumes.LastAction,
+	)
+}
+
+func networkFooterStatus(m Model) string {
+	return statusLine(
+		m.Pages.Networks.Busy,
+		"Running network action",
+		selectedNetworkName(m),
+		m.Pages.Networks.LastError,
+		m.Pages.Networks.LastAction,
 	)
 }
 

@@ -40,6 +40,15 @@ func selectedImageName(m Model) string {
 	return image.Repository + ":" + image.Tag
 }
 
+func selectedNetworkName(m Model) string {
+	network := m.selectedNetwork()
+	if network == nil {
+		return ""
+	}
+
+	return network.Name
+}
+
 func (m *Model) clearContainerLogs() {
 	m.Pages.Containers.LogsOpen = false
 	m.Pages.Containers.LogsOutput = ""
@@ -69,6 +78,19 @@ func (m *Model) clearVolumeFeedback() {
 	m.Pages.Volumes.LastError = ""
 }
 
+func (m *Model) clearNetworkInspect() {
+	m.Pages.Networks.InspectOpen = false
+	m.Pages.Networks.InspectNetwork = ""
+	m.Pages.Networks.InspectOutput = ""
+	m.Pages.Networks.InspectScroll = 0
+}
+
+func (m *Model) clearNetworkFeedback() {
+	m.Pages.Networks.PendingRemove = false
+	m.Pages.Networks.LastAction = ""
+	m.Pages.Networks.LastError = ""
+}
+
 func singleLine(value string) string {
 	value = fmt.Sprint(value)
 	for i, r := range value {
@@ -93,6 +115,11 @@ func (m *Model) setVolumeActionError(message string) {
 func (m *Model) setImageActionError(message string) {
 	m.Pages.Images.LastError = message
 	m.Pages.Images.LastAction = ""
+}
+
+func (m *Model) setNetworkActionError(message string) {
+	m.Pages.Networks.LastError = message
+	m.Pages.Networks.LastAction = ""
 }
 
 func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
@@ -136,6 +163,26 @@ func (m *Model) applyVolumeActionSuccess(msg docker.VolumeActionMsg) {
 	}
 
 	m.Pages.Volumes.LastAction = actionSummary(msg.Output, string(msg.Action)+" "+msg.Volume)
+}
+
+func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
+	m.Pages.Networks.LastError = ""
+
+	if msg.Action == docker.InspectNetworkAction {
+		m.Pages.Networks.InspectOpen = true
+		m.Pages.Networks.InspectNetwork = msg.Network
+		m.Pages.Networks.InspectOutput = msg.Output
+		m.Pages.Networks.InspectScroll = 0
+		m.Pages.Networks.LastAction = fmt.Sprintf("loaded inspect for %s", msg.Network)
+		return
+	}
+
+	m.clearNetworkInspect()
+	fallback := string(msg.Action) + " " + msg.Network
+	if msg.Target != "" {
+		fallback += " " + msg.Target
+	}
+	m.Pages.Networks.LastAction = actionSummary(msg.Output, fallback)
 }
 
 func actionSummary(output, fallback string) string {
