@@ -29,8 +29,12 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 	driverWidth := 12
 	scopeWidth := 8
 	createdWidth := 16
-	sizeWidth := maxInt(8, innerWidth-nameWidth-driverWidth-scopeWidth-createdWidth-17)
-	listRows := maxInt(4, (height*3)/4-7)
+	sizeWidth := 10
+	usageWidth := 16
+	attachedWidth := 20
+	labelsWidth := 20
+	mountWidth := maxInt(12, innerWidth-nameWidth-driverWidth-scopeWidth-createdWidth-sizeWidth-usageWidth-attachedWidth-labelsWidth-31)
+	listRows := maxInt(4, height-7)
 	if listRows > len(snapshot.Volumes) {
 		listRows = len(snapshot.Volumes)
 	}
@@ -57,6 +61,10 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 		fit("DRIVER", driverWidth),
 		fit("SCOPE", scopeWidth),
 		fit("CREATED", createdWidth),
+		fit("MOUNTPOINT", mountWidth),
+		fit("ATTACHED", attachedWidth),
+		fit("LABELS", labelsWidth),
+		fit("USAGE SOURCE", usageWidth),
 		fit("SIZE", sizeWidth),
 	}
 	rows := make([][]string, 0, listEnd-listStart)
@@ -77,6 +85,10 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 			fit(volume.Driver, driverWidth),
 			fit(volume.Scope, scopeWidth),
 			fit(fallbackText(volume.CreatedAt, "-"), createdWidth),
+			fit(fallbackText(volume.Mountpoint, "-"), mountWidth),
+			fit(fallbackText(volume.AttachedContainers, "-"), attachedWidth),
+			fit(fallbackText(volume.Labels, "-"), labelsWidth),
+			fit(fallbackText(volume.UsageSource, "-"), usageWidth),
 			fit(fallbackText(volume.Size, "-"), sizeWidth),
 		})
 	}
@@ -92,11 +104,11 @@ func (Volumes) Render(width, height int, snapshot docker.Snapshot, state State) 
 		b.WriteString("\n")
 	}
 
-	topBlock := trimBlock(b.String(), maxInt(1, (height*3)/4))
 	bottom := renderBottomErrorArea(innerWidth, height, "Volume Error", state.Volumes.LastError, volumeError)
 	if bottom == "" {
-		return trimBlock(topBlock, height)
+		return trimBlock(b.String(), height)
 	}
 
+	topBlock := trimBlock(b.String(), maxInt(1, (height*3)/4))
 	return trimBlock(topBlock+"\n"+bottom, height)
 }

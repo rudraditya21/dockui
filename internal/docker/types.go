@@ -82,11 +82,15 @@ type Image struct {
 }
 
 type Volume struct {
-	Name      string
-	Driver    string
-	Scope     string
-	CreatedAt string
-	Size      string
+	Name               string
+	Driver             string
+	Scope              string
+	CreatedAt          string
+	Size               string
+	Mountpoint         string
+	AttachedContainers string
+	Labels             string
+	UsageSource        string
 }
 
 type Network struct {
