@@ -30,6 +30,13 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 	}
 
 	selected := projects[selectedIndex]
+	if state.DetailsOpen {
+		if project, ok := findProjectByName(projects, state.DetailsProject); ok {
+			selected = project
+		}
+
+		return renderWithComposeError(RenderDetails(width, height, selected, state), innerWidth, height, state.LastError, projectError)
+	}
 	if state.LogsOpen {
 		if project, ok := findProjectByName(projects, state.LogsProject); ok {
 			selected = project
@@ -52,7 +59,7 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 	b.WriteString(fmt.Sprintf("Total Projects: %d\n", len(projects)))
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
-			"Showing %d-%d of %d | Selected: %s | Status: %s | Actions: [u] up [d] down [r] restart [p] pull [l] logs",
+			"Showing %d-%d of %d | Selected: %s | Status: %s | Actions: [i] details [u] up [d] down [r] restart [p] pull [l] logs",
 			listStart+1,
 			listEnd,
 			len(projects),

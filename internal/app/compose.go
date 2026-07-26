@@ -7,6 +7,26 @@ import (
 )
 
 func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	if m.Pages.Compose.DetailsOpen {
+		switch msg.String() {
+		case "w":
+			if m.Pages.Compose.DetailsScroll > 0 {
+				m.Pages.Compose.DetailsScroll--
+			}
+			return nil, true
+		case "s":
+			m.Pages.Compose.DetailsScroll++
+			return nil, true
+		case "i":
+			return m.runComposeInspect(), true
+		case "esc":
+			m.clearComposeDetails()
+			return nil, true
+		}
+
+		return nil, false
+	}
+
 	if m.Pages.Compose.LogsOpen {
 		switch msg.String() {
 		case "w":
@@ -36,6 +56,8 @@ func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	case "u":
 		return m.runComposeAction(docker.UpComposeAction), true
+	case "i":
+		return m.runComposeInspect(), true
 	case "r":
 		return m.runComposeAction(docker.RestartComposeAction), true
 	case "p":
@@ -58,6 +80,7 @@ func (m *Model) handleComposeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "esc":
 		m.clearComposeFeedback()
 		m.clearComposeLogs()
+		m.clearComposeDetails()
 		return nil, true
 	}
 
@@ -69,6 +92,7 @@ func (m *Model) moveComposeSelection(delta int) {
 	m.Pages.Compose.Selected = moveSelection(m.Pages.Compose.Selected, count, delta)
 	m.Pages.Compose.PendingDown = false
 	m.clearComposeLogs()
+	m.clearComposeDetails()
 }
 
 func (m *Model) runComposeAction(action docker.ComposeAction) tea.Cmd {
@@ -87,6 +111,7 @@ func (m *Model) runComposeAction(action docker.ComposeAction) tea.Cmd {
 	m.Pages.Compose.LastAction = ""
 	m.Pages.Compose.LastError = ""
 	m.clearComposeLogs()
+	m.clearComposeDetails()
 
 	return docker.RunComposeAction(m.Docker, *project, action)
 }
@@ -106,8 +131,29 @@ func (m *Model) runComposeLogs() tea.Cmd {
 	m.Pages.Compose.PendingDown = false
 	m.Pages.Compose.LastAction = ""
 	m.Pages.Compose.LastError = ""
+	m.clearComposeDetails()
 
 	return docker.RunComposeLogs(m.Docker, *project, docker.ComposeLogsOptions{Tail: 200})
+}
+
+func (m *Model) runComposeInspect() tea.Cmd {
+	if m.Pages.Compose.Busy {
+		return nil
+	}
+
+	project := m.selectedProject()
+	if project == nil {
+		m.setComposeActionError("no compose project selected")
+		return nil
+	}
+
+	m.Pages.Compose.Busy = true
+	m.Pages.Compose.PendingDown = false
+	m.Pages.Compose.LastAction = ""
+	m.Pages.Compose.LastError = ""
+	m.clearComposeLogs()
+
+	return docker.RunComposeInspect(m.Docker, *project)
 }
 
 func (m *Model) selectedProject() *docker.Project {
@@ -142,6 +188,19 @@ func (m *Model) clampComposeState() {
 			m.clearComposeLogs()
 		}
 	}
+
+	if m.Pages.Compose.DetailsOpen && m.Pages.Compose.DetailsProject != "" {
+		found := false
+		for _, project := range m.Snapshot.Projects {
+			if project.Name == m.Pages.Compose.DetailsProject {
+				found = true
+				break
+			}
+		}
+		if !found {
+			m.clearComposeDetails()
+		}
+	}
 }
 
 func (m *Model) applyComposeAction(msg docker.ComposeActionMsg) tea.Cmd {
@@ -149,14 +208,14 @@ func (m *Model) applyComposeAction(msg docker.ComposeActionMsg) tea.Cmd {
 
 	if msg.Err != "" {
 		m.setComposeActionError(msg.Err)
-		if msg.Action != docker.LogsComposeAction {
+		if msg.Action != docker.LogsComposeAction && msg.Action != docker.InspectComposeAction {
 			return docker.Fetch(m.Docker)
 		}
 		return nil
 	}
 
 	m.applyComposeActionSuccess(msg)
-	if msg.Action != docker.LogsComposeAction {
+	if msg.Action != docker.LogsComposeAction && msg.Action != docker.InspectComposeAction {
 		return docker.Fetch(m.Docker)
 	}
 

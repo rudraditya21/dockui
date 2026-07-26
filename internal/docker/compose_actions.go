@@ -1,8 +1,10 @@
 package docker
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -18,6 +20,12 @@ func (s *Service) RunComposeAction(project Project, action ComposeAction) (strin
 		return runComposeMutation(project, "pull")
 	case LogsComposeAction:
 		return s.RunComposeLogs(project, ComposeLogsOptions{Tail: 200})
+	case InspectComposeAction:
+		details, err := s.RunComposeInspect(project)
+		if err != "" {
+			return "", err
+		}
+		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	default:
 		return "", fmt.Sprintf("unsupported compose action: %s", action)
 	}
@@ -32,6 +40,51 @@ func (s *Service) RunComposeLogs(project Project, options ComposeLogsOptions) (s
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
+}
+
+func (s *Service) RunComposeInspect(project Project) (ComposeDetails, string) {
+	stdout, stderr, err := runComposeProject(project, "ps", "--all", "--format", "json")
+	if err != nil {
+		return ComposeDetails{}, formatCommandError("docker compose ps", stderr, err)
+	}
+
+	rows, parseErr := composePSRows(stdout)
+	if parseErr != "" {
+		return ComposeDetails{}, fmt.Sprintf("parse docker compose ps output: %s", parseErr)
+	}
+
+	details := ComposeDetails{
+		Name:        project.Name,
+		Status:      project.Status,
+		ConfigFiles: composeConfigFiles(project.ConfigFiles),
+		Services:    make([]ComposeService, 0, len(rows)),
+	}
+
+	for _, row := range rows {
+		service := ComposeService{
+			Name:      strings.TrimSpace(row.Service),
+			Container: strings.TrimSpace(row.Name),
+			State:     strings.TrimSpace(row.State),
+			Health:    strings.TrimSpace(row.Health),
+			ExitCode:  row.ExitCode,
+			Ports:     formatComposePorts(row.Publishers),
+		}
+		if strings.EqualFold(service.State, "running") {
+			details.RunningCount++
+		} else {
+			details.StoppedCount++
+		}
+		details.Services = append(details.Services, service)
+	}
+
+	sort.Slice(details.Services, func(i, j int) bool {
+		if details.Services[i].Name == details.Services[j].Name {
+			return details.Services[i].Container < details.Services[j].Container
+		}
+		return details.Services[i].Name < details.Services[j].Name
+	})
+
+	return details, ""
 }
 
 func runComposeMutation(project Project, args ...string) (string, string) {
@@ -104,4 +157,64 @@ func composeConfigFiles(configFiles string) []string {
 	}
 
 	return files
+}
+
+type composePSRow struct {
+	Name       string `json:"Name"`
+	Service    string `json:"Service"`
+	State      string `json:"State"`
+	Health     string `json:"Health"`
+	ExitCode   int    `json:"ExitCode"`
+	Publishers []struct {
+		URL           string `json:"URL"`
+		TargetPort    int    `json:"TargetPort"`
+		PublishedPort int    `json:"PublishedPort"`
+		Protocol      string `json:"Protocol"`
+	} `json:"Publishers"`
+}
+
+func composePSRows(stdout string) ([]composePSRow, string) {
+	var rows []composePSRow
+	if parseErr := json.Unmarshal([]byte(stdout), &rows); parseErr == nil {
+		return rows, ""
+	}
+
+	return decodeJSONLinesFromOutput[composePSRow](stdout)
+}
+
+func formatComposePorts(publishers []struct {
+	URL           string `json:"URL"`
+	TargetPort    int    `json:"TargetPort"`
+	PublishedPort int    `json:"PublishedPort"`
+	Protocol      string `json:"Protocol"`
+}) string {
+	if len(publishers) == 0 {
+		return "-"
+	}
+
+	ports := make([]string, 0, len(publishers))
+	for _, publisher := range publishers {
+		target := fmt.Sprintf("%d", publisher.TargetPort)
+		if publisher.TargetPort == 0 {
+			target = "-"
+		}
+
+		protocol := strings.TrimSpace(publisher.Protocol)
+		if protocol == "" {
+			protocol = "tcp"
+		}
+
+		if publisher.PublishedPort > 0 {
+			host := strings.TrimSpace(publisher.URL)
+			if host == "" {
+				host = "0.0.0.0"
+			}
+			ports = append(ports, fmt.Sprintf("%s:%d->%s/%s", host, publisher.PublishedPort, target, protocol))
+			continue
+		}
+
+		ports = append(ports, fmt.Sprintf("%s/%s", target, protocol))
+	}
+
+	return strings.Join(ports, ", ")
 }

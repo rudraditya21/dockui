@@ -56,6 +56,7 @@ type ComposeActionMsg struct {
 	Output  string
 	Err     string
 	Logs    ComposeLogsOptions
+	Details *ComposeDetails
 }
 
 func Fetch(service *Service) tea.Cmd {
@@ -250,6 +251,23 @@ func RunComposeLogs(service *Service, project Project, options ComposeLogsOption
 			Err:     err,
 			Logs:    options,
 		}
+	}
+}
+
+func RunComposeInspect(service *Service, project Project) tea.Cmd {
+	return func() tea.Msg {
+		details, err := service.RunComposeInspect(project)
+
+		msg := ComposeActionMsg{
+			Action:  InspectComposeAction,
+			Project: project,
+			Err:     err,
+		}
+		if err == "" {
+			msg.Details = &details
+		}
+
+		return msg
 	}
 }
 

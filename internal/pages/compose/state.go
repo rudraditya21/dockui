@@ -1,14 +1,20 @@
 package compose
 
+import "github.com/rudraditya21/dockui/internal/docker"
+
 type State struct {
-	Selected     int
-	Busy         bool
-	PendingDown  bool
-	LastAction   string
-	LastError    string
-	LogsOpen     bool
-	LogsProject  string
-	LogsOutput   string
-	LogScroll    int
-	LogTailLines int
+	Selected       int
+	Busy           bool
+	PendingDown    bool
+	LastAction     string
+	LastError      string
+	DetailsOpen    bool
+	DetailsProject string
+	DetailsScroll  int
+	Details        docker.ComposeDetails
+	LogsOpen       bool
+	LogsProject    string
+	LogsOutput     string
+	LogScroll      int
+	LogTailLines   int
 }

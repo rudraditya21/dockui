@@ -103,6 +103,9 @@ func networkFooterHelp(m Model) string {
 }
 
 func composeFooterHelp(m Model) string {
+	if m.Pages.Compose.DetailsOpen {
+		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
+	}
 	if m.Pages.Compose.LogsOpen {
 		return "↑/↓ Pages | w/s Scroll logs | l Reload logs | esc Close logs | q Quit"
 	}
@@ -110,7 +113,7 @@ func composeFooterHelp(m Model) string {
 		return "↑/↓ Pages | j/k Select | y Confirm down | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
+	return "↑/↓ Pages | j/k Select | i Details | u Up | d Down | r Restart | p Pull | l Logs | q Quit"
 }
 
 func containerFooterStatus(m Model) string {

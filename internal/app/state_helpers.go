@@ -138,6 +138,13 @@ func (m *Model) clearComposeLogs() {
 	m.Pages.Compose.LogTailLines = 0
 }
 
+func (m *Model) clearComposeDetails() {
+	m.Pages.Compose.DetailsOpen = false
+	m.Pages.Compose.DetailsProject = ""
+	m.Pages.Compose.DetailsScroll = 0
+	m.Pages.Compose.Details = docker.ComposeDetails{}
+}
+
 func (m *Model) clearComposeFeedback() {
 	m.Pages.Compose.PendingDown = false
 	m.Pages.Compose.LastAction = ""
@@ -302,7 +309,20 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 func (m *Model) applyComposeActionSuccess(msg docker.ComposeActionMsg) {
 	m.Pages.Compose.LastError = ""
 
+	if msg.Action == docker.InspectComposeAction {
+		m.clearComposeLogs()
+		m.Pages.Compose.DetailsOpen = true
+		m.Pages.Compose.DetailsProject = msg.Project.Name
+		m.Pages.Compose.DetailsScroll = 0
+		if msg.Details != nil {
+			m.Pages.Compose.Details = *msg.Details
+		}
+		m.Pages.Compose.LastAction = fmt.Sprintf("loaded details for %s", msg.Project.Name)
+		return
+	}
+
 	if msg.Action == docker.LogsComposeAction {
+		m.clearComposeDetails()
 		m.Pages.Compose.LogsOpen = true
 		m.Pages.Compose.LogsProject = msg.Project.Name
 		m.Pages.Compose.LogsOutput = msg.Output
@@ -313,6 +333,7 @@ func (m *Model) applyComposeActionSuccess(msg docker.ComposeActionMsg) {
 	}
 
 	m.clearComposeLogs()
+	m.clearComposeDetails()
 	m.Pages.Compose.LastAction = actionSummary(msg.Output, string(msg.Action)+" "+msg.Project.Name)
 }
 
