@@ -27,9 +27,20 @@ func RenderExec(width, height int, selected docker.Container, state State) strin
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(truncateLine(execMeta(selected, start, end, len(lines), state), innerWidth)))
 	content.WriteString("\n\n")
+	content.WriteString(metaStyle.Render(truncateLine(execCommandLine(state), innerWidth)))
+	content.WriteString("\n")
+	if state.ExecPrompt.Active {
+		content.WriteString(hintStyle.Render(truncateLine("Editing command. Press enter to run.", innerWidth)))
+		content.WriteString("\n")
+	}
+	content.WriteString("\n")
 
 	if len(lines) == 0 {
-		content.WriteString("No command output.\n")
+		if state.ExecPrompt.Active || strings.TrimSpace(state.ExecCommand) == "" {
+			content.WriteString("Enter a command to run inside the selected container.\n")
+		} else {
+			content.WriteString("No command output.\n")
+		}
 	} else {
 		if start > 0 {
 			content.WriteString(hintStyle.Render("... more above ..."))
@@ -82,10 +93,30 @@ func execMeta(selected docker.Container, start, end, total int, state State) str
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
 	}
 
+	editText := "off"
+	if state.ExecPrompt.Active {
+		editText = "on"
+	}
+
 	return fmt.Sprintf(
-		"%s | cmd=%s | %s",
+		"%s | id=%s | state=%s | edit=%s | [e] edit [enter] command [r] rerun [c] clear [w/s] scroll [esc] close | %s",
 		selected.Name,
-		state.ExecCommand,
+		ShortID(selected.ID),
+		StateLabel(selected),
+		editText,
 		rangeText,
 	)
+}
+
+func execCommandLine(state State) string {
+	command := state.ExecCommand
+	if state.ExecPrompt.Active {
+		command = state.ExecPrompt.Value
+	}
+	command = strings.TrimSpace(command)
+	if command == "" {
+		command = "-"
+	}
+
+	return "Command: " + command
 }

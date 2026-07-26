@@ -71,10 +71,6 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		b.WriteString(components.ClipLine("Search: /"+state.Search.Query, innerWidth))
 		b.WriteString("\n")
 	}
-	if state.ExecPrompt.Active {
-		b.WriteString(components.ClipLine("Exec: "+state.ExecPrompt.Value, innerWidth))
-		b.WriteString("\n")
-	}
 	b.WriteString("\n")
 	b.WriteString(components.ClipLine(
 		fmt.Sprintf(
@@ -164,12 +160,6 @@ func Render(width, height int, snapshot docker.Snapshot, state State) string {
 		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
 		b.WriteString("\n")
 	}
-	if state.ExecPrompt.Active {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine("Enter a shell command to run inside the selected container.", innerWidth))
-		b.WriteString("\n")
-	}
-
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
 	bottom := RenderBottomArea(innerWidth, height, firstError(snapshot.Errors.Containers, snapshot.Errors.General), state.LastError)
 	if bottom == "" {

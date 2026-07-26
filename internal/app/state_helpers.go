@@ -82,6 +82,7 @@ func (m *Model) clearContainerExec() {
 	m.Pages.Containers.ExecCommand = ""
 	m.Pages.Containers.ExecOutput = ""
 	m.Pages.Containers.ExecScroll = 0
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 }
 
 func (m *Model) clearContainerFeedback() {

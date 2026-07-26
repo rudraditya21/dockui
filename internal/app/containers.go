@@ -1,18 +1,13 @@
 package app
 
 import (
-	"os/exec"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 )
-
-type containerShellFinishedMsg struct {
-	container string
-	err       error
-}
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	if m.Pages.Containers.DetailsOpen {
@@ -36,6 +31,10 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	}
 
 	if m.Pages.Containers.ExecOpen {
+		if m.Pages.Containers.ExecPrompt.Active {
+			return m.handleContainerExecPromptInput(msg), true
+		}
+
 		switch msg.String() {
 		case "w":
 			if m.Pages.Containers.ExecScroll > 0 {
@@ -46,10 +45,29 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			m.Pages.Containers.ExecScroll++
 			return nil, true
 		case "e":
-			m.Pages.Containers.ExecPrompt = containerpage.PromptState{Active: true, Value: m.Pages.Containers.ExecCommand}
-			m.clearContainerExec()
+			m.Pages.Containers.ExecPrompt = containerpage.PromptState{
+				Active: true,
+				Value:  m.Pages.Containers.ExecCommand,
+			}
+			return nil, true
+		case "enter":
+			m.Pages.Containers.ExecPrompt = containerpage.PromptState{
+				Active: true,
+				Value:  m.Pages.Containers.ExecCommand,
+			}
+			return nil, true
+		case "r":
+			if strings.TrimSpace(m.Pages.Containers.ExecCommand) == "" {
+				m.Pages.Containers.ExecPrompt = containerpage.PromptState{Active: true}
+				return nil, true
+			}
+			return m.runContainerExec(m.Pages.Containers.ExecCommand), true
+		case "c":
+			m.Pages.Containers.ExecOutput = ""
+			m.Pages.Containers.ExecScroll = 0
 			return nil, true
 		case "esc":
+			m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 			m.clearContainerExec()
 			return nil, true
 		}
@@ -102,10 +120,6 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	if m.Pages.Containers.ExecPrompt.Active {
-		return m.handleContainerExecPromptInput(msg), true
-	}
-
 	if m.Pages.Containers.Search.Active {
 		m.handleContainerSearchInput(msg)
 		return nil, true
@@ -149,17 +163,7 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.clampContainerState()
 		return nil, true
 	case "e":
-		if m.selectedContainer() == nil {
-			return nil, true
-		}
-		m.clearContainerFeedback()
-		m.clearContainerLogs()
-		m.clearContainerDetails()
-		m.clearContainerExec()
-		m.Pages.Containers.ExecPrompt = containerpage.PromptState{Active: true}
-		return nil, true
-	case "E":
-		return m.runContainerShell(), true
+		return m.openContainerExec(), true
 	case "s":
 		return m.runContainerAction(docker.StartContainerAction), true
 	case "x":
@@ -224,9 +228,16 @@ func (m *Model) handleContainerExecPromptInput(msg tea.KeyMsg) tea.Cmd {
 	switch msg.Type {
 	case tea.KeyEsc:
 		m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
+		if strings.TrimSpace(m.Pages.Containers.ExecCommand) == "" && strings.TrimSpace(m.Pages.Containers.ExecOutput) == "" {
+			m.clearContainerExec()
+		}
 		return nil
 	case tea.KeyEnter:
-		command := m.Pages.Containers.ExecPrompt.Value
+		command := strings.TrimSpace(m.Pages.Containers.ExecPrompt.Value)
+		if command == "" {
+			m.setContainerActionError("exec command cannot be empty")
+			return nil
+		}
 		m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 		return m.runContainerExec(command)
 	case tea.KeyBackspace, tea.KeyDelete:
@@ -316,10 +327,6 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
-	if container.State != "running" {
-		m.setContainerActionError("exec requires a running container")
-		return nil
-	}
 
 	m.Pages.Containers.Busy = true
 	m.Pages.Containers.PendingRemove = false
@@ -342,7 +349,7 @@ func (m *Model) runContainerLogs() tea.Cmd {
 		return nil
 	}
 	if container.State != "running" {
-		m.setContainerActionError("shell requires a running container")
+		m.setContainerActionError("logs require a running container")
 		return nil
 	}
 
@@ -384,9 +391,31 @@ func (m *Model) runContainerExec(command string) tea.Cmd {
 		return nil
 	}
 
-	container := m.selectedContainer()
-	if container == nil {
-		m.setContainerActionError("no container selected")
+	containerName := ""
+	containerState := ""
+	if m.Pages.Containers.ExecOpen && m.Pages.Containers.ExecContainer != "" {
+		containerName = m.Pages.Containers.ExecContainer
+		for _, container := range m.Snapshot.Containers {
+			if container.Name == containerName {
+				containerState = container.State
+				break
+			}
+		}
+		if containerState == "" {
+			m.setContainerActionError("selected container is no longer available")
+			return nil
+		}
+	} else {
+		container := m.selectedContainer()
+		if container == nil {
+			m.setContainerActionError("no container selected")
+			return nil
+		}
+		containerName = container.Name
+		containerState = container.State
+	}
+	if containerState != "running" {
+		m.setContainerActionError("exec requires a running container")
 		return nil
 	}
 
@@ -396,33 +425,13 @@ func (m *Model) runContainerExec(command string) tea.Cmd {
 	m.Pages.Containers.LastError = ""
 	m.clearContainerLogs()
 	m.clearContainerDetails()
-	m.clearContainerExec()
+	m.Pages.Containers.ExecOpen = true
+	m.Pages.Containers.ExecContainer = containerName
+	m.Pages.Containers.ExecCommand = command
+	m.Pages.Containers.ExecOutput = ""
+	m.Pages.Containers.ExecScroll = 0
 
-	return docker.RunContainerExec(m.Docker, container.Name, command)
-}
-
-func (m *Model) runContainerShell() tea.Cmd {
-	container := m.selectedContainer()
-	if container == nil {
-		m.setContainerActionError("no container selected")
-		return nil
-	}
-
-	m.Pages.Containers.PendingRemove = false
-	m.Pages.Containers.LastAction = ""
-	m.Pages.Containers.LastError = ""
-	m.clearContainerLogs()
-	m.clearContainerDetails()
-	m.clearContainerExec()
-	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
-
-	cmd := exec.Command("docker", "exec", "-it", container.Name, "sh")
-	return tea.ExecProcess(cmd, func(err error) tea.Msg {
-		return containerShellFinishedMsg{
-			container: container.Name,
-			err:       err,
-		}
-	})
+	return docker.RunContainerExec(m.Docker, containerName, command)
 }
 
 func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd {
@@ -530,14 +539,14 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 		if msg.Output != "" {
 			m.Pages.Containers.LastAction = msg.Output
 		}
-		if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction {
+		if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction && msg.Action != docker.ExecContainerAction {
 			return docker.Fetch(m.Docker)
 		}
 		return nil
 	}
 
 	m.applyContainerActionSuccess(msg)
-	if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction {
+	if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction && msg.Action != docker.ExecContainerAction {
 		return docker.Fetch(m.Docker)
 	}
 
@@ -558,4 +567,35 @@ func (m *Model) followContainerLogsCmd() tea.Cmd {
 
 func containerLogTailIndex(tail int) int {
 	return containerpage.LogTailIndexForSize(tail)
+}
+
+func (m *Model) openContainerExec() tea.Cmd {
+	container := m.selectedContainer()
+	if container == nil {
+		m.setContainerActionError("no container selected")
+		return nil
+	}
+	if container.State != "running" {
+		m.setContainerActionError("exec requires a running container")
+		return nil
+	}
+
+	lastCommand := ""
+	if m.Pages.Containers.ExecContainer == container.Name {
+		lastCommand = m.Pages.Containers.ExecCommand
+	}
+
+	m.clearContainerFeedback()
+	m.clearContainerLogs()
+	m.clearContainerDetails()
+	m.clearContainerExec()
+	m.Pages.Containers.ExecOpen = true
+	m.Pages.Containers.ExecContainer = container.Name
+	m.Pages.Containers.ExecCommand = lastCommand
+	m.Pages.Containers.ExecPrompt = containerpage.PromptState{
+		Active: true,
+		Value:  lastCommand,
+	}
+
+	return nil
 }

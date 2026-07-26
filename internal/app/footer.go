@@ -24,16 +24,16 @@ func containerFooterHelp(m Model) string {
 		return "↑/↓ Pages | w/s Scroll details | i Reload details | esc Close details | q Quit"
 	}
 	if m.Pages.Containers.ExecOpen {
-		return "↑/↓ Pages | w/s Scroll exec output | e New command | esc Close exec | q Quit"
+		if m.Pages.Containers.ExecPrompt.Active {
+			return "Type exec command | enter Run | esc Cancel edit | ctrl+c Quit"
+		}
+		return "↑/↓ Pages | w/s Scroll exec output | enter Edit | e Edit | r Rerun | c Clear output | esc Close exec | q Quit"
 	}
 	if m.Pages.Containers.LogsOpen {
 		if m.Pages.Containers.LogSearch.Active {
 			return "Type to search logs | enter Apply | esc Clear | ctrl+c Quit"
 		}
 		return "↑/↓ Pages | w/s Scroll logs | / Search logs | f Follow | t Tail | T Timestamps | l Reload logs | esc Close logs | q Quit"
-	}
-	if m.Pages.Containers.ExecPrompt.Active {
-		return "Type exec command | enter Run | esc Cancel | ctrl+c Quit"
 	}
 	if m.Pages.Containers.Search.Active {
 		return "Type to search | enter Apply | esc Clear | ctrl+c Quit"
@@ -45,7 +45,7 @@ func containerFooterHelp(m Model) string {
 		return "↑/↓ Pages | y Confirm bulk remove | esc Cancel | q Quit"
 	}
 
-	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | f State filter | o Sort | s Start | x Stop | X Bulk stop | r Restart | e Exec | E Shell | d Remove | D Bulk remove | l Logs | i Details | q Quit"
+	return "↑/↓ Pages | j/k Select | space Mark | c Clear marks | / Search | f State filter | o Sort | s Start | x Stop | X Bulk stop | r Restart | e Exec | d Remove | D Bulk remove | l Logs | i Details | q Quit"
 }
 
 func imageFooterHelp(m Model) string {
