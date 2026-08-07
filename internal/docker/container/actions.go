@@ -3,6 +3,9 @@ package container
 import (
 	"fmt"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type ContainerAction string
@@ -28,7 +31,7 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 	case RemoveContainerAction:
 		return runContainerMutation("rm", "-f", container)
 	case LogsContainerAction:
-		return s.RunContainerLogs(container, ContainerLogsOptions{Tail: 200})
+		return s.RunContainerLogs(container, types.ContainerLogsOptions{Tail: 200})
 	case InspectContainerAction:
 		details, err := s.RunContainerInspect(container)
 		if err != "" {
@@ -44,7 +47,7 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 }
 
 func (s *Service) RunContainerLogs(container string, options ContainerLogsOptions) (string, string) {
-	args := []string{"logs", "--tail", fmt.Sprintf("%d", normalizeTail(options.Tail))}
+	args := []string{"logs", "--tail", fmt.Sprintf("%d", docker.NormalizeTail(options.Tail))}
 	if options.Timestamps {
 		args = append(args, "--timestamps")
 	}
@@ -80,7 +83,7 @@ func (s *Service) RunContainerExec(container, command string) (string, string) {
 func (s *Service) RunBulkContainerAction(containers []string, action ContainerAction) (string, string) {
 	switch action {
 	case StartContainerAction, StopContainerAction, RestartContainerAction, RemoveContainerAction:
-		return runBulkAction("container", containers, string(action), func(container string) (string, string) {
+		return docker.RunBulkAction("container", containers, string(action), func(container string) (string, string) {
 			return s.RunContainerAction(container, action)
 		})
 	default:
