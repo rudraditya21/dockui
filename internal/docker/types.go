@@ -2,16 +2,6 @@ package docker
 
 import "github.com/rudraditya21/dockui/internal/types"
 
-type Errors struct {
-	General    string
-	System     string
-	Containers string
-	Images     string
-	Volumes    string
-	Networks   string
-	Projects   string
-}
-
 type FeatureStatus struct {
 	Available bool
 	Version   string
@@ -212,7 +202,7 @@ type ComposeDetails struct {
 type Snapshot struct {
 	Info       types.Info
 	System     System
-	Errors     Errors
+	Errors     types.Errors
 	Containers []Container
 	Images     []Image
 	Volumes    []Volume
