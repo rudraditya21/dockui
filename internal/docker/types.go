@@ -1,11 +1,6 @@
 package docker
 
-type Info struct {
-	Connected     bool
-	Context       string
-	ClientVersion string
-	ServerVersion string
-}
+import "github.com/rudraditya21/dockui/internal/types"
 
 type Errors struct {
 	General    string
@@ -215,7 +210,7 @@ type ComposeDetails struct {
 }
 
 type Snapshot struct {
-	Info       Info
+	Info       types.Info
 	System     System
 	Errors     Errors
 	Containers []Container

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type Service struct{}
@@ -91,10 +93,10 @@ func (s *Service) Snapshot() Snapshot {
 	return snapshot
 }
 
-func (s *Service) info() (Info, string) {
+func (s *Service) info() (types.Info, string) {
 	stdout, stderr, err := runDocker("version", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return Info{}, formatCommandError("docker version", stderr, err)
+		return types.Info{}, formatCommandError("docker version", stderr, err)
 	}
 
 	var result struct {
@@ -108,10 +110,10 @@ func (s *Service) info() (Info, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &result); parseErr != nil {
-		return Info{}, fmt.Sprintf("parse docker version output: %v", parseErr)
+		return types.Info{}, fmt.Sprintf("parse docker version output: %v", parseErr)
 	}
 
-	info := Info{
+	info := types.Info{
 		Context:       result.Client.Context,
 		ClientVersion: result.Client.Version,
 	}
