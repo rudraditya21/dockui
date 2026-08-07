@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -13,9 +14,9 @@ func (s *Service) featureStatuses() (types.FeatureStatus, types.FeatureStatus) {
 }
 
 func (s *Service) buildxStatus() types.FeatureStatus {
-	stdout, stderr, err := RunDocker("buildx", "version")
+	stdout, stderr, err := shared.RunDocker("buildx", "version")
 	if err != nil {
-		return types.FeatureStatus{Error: FormatCommandError("docker buildx version", stderr, err)}
+		return types.FeatureStatus{Error: shared.FormatCommandError("docker buildx version", stderr, err)}
 	}
 
 	version := strings.TrimSpace(stdout)
@@ -31,9 +32,9 @@ func (s *Service) buildxStatus() types.FeatureStatus {
 }
 
 func (s *Service) composeStatus() types.FeatureStatus {
-	stdout, stderr, err := RunDocker("compose", "version", "--short")
+	stdout, stderr, err := shared.RunDocker("compose", "version", "--short")
 	if err != nil {
-		return types.FeatureStatus{Error: FormatCommandError("docker compose version", stderr, err)}
+		return types.FeatureStatus{Error: shared.FormatCommandError("docker compose version", stderr, err)}
 	}
 
 	return types.FeatureStatus{
@@ -43,9 +44,9 @@ func (s *Service) composeStatus() types.FeatureStatus {
 }
 
 func (s *Service) system() (types.System, string) {
-	stdout, stderr, err := RunDocker("info", "--format", "{{json .}}")
+	stdout, stderr, err := shared.RunDocker("info", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return types.System{}, FormatCommandError("docker info", stderr, err)
+		return types.System{}, shared.FormatCommandError("docker info", stderr, err)
 	}
 
 	var result struct {
@@ -99,7 +100,7 @@ func (s *Service) system() (types.System, string) {
 	}
 
 	if err != nil {
-		return system, FormatCommandError("docker info", stderr, err)
+		return system, shared.FormatCommandError("docker info", stderr, err)
 	}
 
 	return system, ""
@@ -114,7 +115,7 @@ func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 		Reclaimable string `json:"Reclaimable"`
 	}
 
-	rows, err := DecodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
+	rows, err := shared.DecodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -123,10 +124,10 @@ func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 	for _, row := range rows {
 		usage = append(usage, types.DiskUsage{
 			Type:        row.Type,
-			TotalCount:  FallbackSystemField(row.TotalCount),
-			Active:      FallbackSystemField(row.Active),
-			Size:        FallbackSystemField(row.Size),
-			Reclaimable: FallbackSystemField(row.Reclaimable),
+			TotalCount:  shared.FallbackSystemField(row.TotalCount),
+			Active:      shared.FallbackSystemField(row.Active),
+			Size:        shared.FallbackSystemField(row.Size),
+			Reclaimable: shared.FallbackSystemField(row.Reclaimable),
 		})
 	}
 

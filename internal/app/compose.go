@@ -186,7 +186,7 @@ func (m *Model) runComposeAction(action compose.ComposeAction) tea.Cmd {
 	m.clearComposeLogs()
 	m.clearComposeDetails()
 
-	return compose.RunComposeAction(m.Docker, *project, action)
+	return compose.RunComposeAction(m.Docker.Compose(), *project, action)
 }
 
 func (m *Model) runComposeLogs() tea.Cmd {
@@ -206,7 +206,7 @@ func (m *Model) runComposeLogs() tea.Cmd {
 	m.Pages.Compose.LastError = ""
 	m.clearComposeDetails()
 
-	return compose.RunComposeLogs(m.Docker, *project, types.ComposeLogsOptions{Tail: 200})
+	return compose.RunComposeLogs(m.Docker.Compose(), *project, types.ComposeLogsOptions{Tail: 200})
 }
 
 func (m *Model) runComposeInspect() tea.Cmd {
@@ -226,7 +226,7 @@ func (m *Model) runComposeInspect() tea.Cmd {
 	m.Pages.Compose.LastError = ""
 	m.clearComposeLogs()
 
-	return compose.RunComposeInspect(m.Docker, *project)
+	return compose.RunComposeInspect(m.Docker.Compose(), *project)
 }
 
 func (m *Model) selectedProject() *types.Project {

@@ -337,7 +337,7 @@ func (m *Model) runContainerAction(action container.ContainerAction) tea.Cmd {
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 	m.clearContainerExec()
 
-	return container.RunContainerAction(m.Docker, selected.Name, action)
+	return container.RunContainerAction(m.Docker.Containers(), selected.Name, action)
 }
 
 func (m *Model) runContainerLogs() tea.Cmd {
@@ -363,7 +363,7 @@ func (m *Model) runContainerLogs() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return container.RunContainerLogs(m.Docker, selected.Name, containerpage.LogsOptions(m.Pages.Containers))
+	return container.RunContainerLogs(m.Docker.Containers(), selected.Name, containerpage.LogsOptions(m.Pages.Containers))
 }
 
 func (m *Model) runContainerInspect() tea.Cmd {
@@ -385,7 +385,7 @@ func (m *Model) runContainerInspect() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return container.RunContainerInspect(m.Docker, selected.Name)
+	return container.RunContainerInspect(m.Docker.Containers(), selected.Name)
 }
 
 func (m *Model) runContainerExec(command string) tea.Cmd {
@@ -433,7 +433,7 @@ func (m *Model) runContainerExec(command string) tea.Cmd {
 	m.Pages.Containers.ExecOutput = ""
 	m.Pages.Containers.ExecScroll = 0
 
-	return container.RunContainerExec(m.Docker, containerName, command)
+	return container.RunContainerExec(m.Docker.Containers(), containerName, command)
 }
 
 func (m *Model) runMarkedContainerAction(action container.ContainerAction) tea.Cmd {
@@ -453,7 +453,7 @@ func (m *Model) runMarkedContainerAction(action container.ContainerAction) tea.C
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
 
-	return container.RunBulkContainerAction(m.Docker, targets, action)
+	return container.RunBulkContainerAction(m.Docker.Containers(), targets, action)
 }
 
 func (m *Model) selectedContainer() *types.Container {

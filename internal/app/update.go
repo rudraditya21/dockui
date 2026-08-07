@@ -22,9 +22,9 @@ func (m Model) Init() tea.Cmd {
 			m.Docker,
 			constants.RefreshInterval,
 		),
-		container.FetchContainerStats(m.Docker),
+		container.FetchContainerStats(m.Docker.Containers()),
 		container.TickContainerStats(
-			m.Docker,
+			m.Docker.Containers(),
 			constants.LiveStatsInterval,
 		),
 		metrics.Fetch(m.Metrics),
@@ -59,7 +59,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		return m, container.TickContainerStats(
-			m.Docker,
+			m.Docker.Containers(),
 			constants.LiveStatsInterval,
 		)
 

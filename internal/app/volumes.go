@@ -172,7 +172,7 @@ func (m *Model) runVolumeAction(action volume.VolumeAction) tea.Cmd {
 	m.Pages.Volumes.LastError = ""
 	m.clearVolumeInspect()
 
-	return volume.RunVolumeAction(m.Docker, selected.Name, action)
+	return volume.RunVolumeAction(m.Docker.Volumes(), selected.Name, action)
 }
 
 func (m *Model) runVolumeInspect() tea.Cmd {
@@ -191,7 +191,7 @@ func (m *Model) runVolumeInspect() tea.Cmd {
 	m.Pages.Volumes.LastAction = ""
 	m.Pages.Volumes.LastError = ""
 
-	return volume.RunVolumeInspect(m.Docker, selected.Name)
+	return volume.RunVolumeInspect(m.Docker.Volumes(), selected.Name)
 }
 
 func (m *Model) runMarkedVolumeAction(action volume.VolumeAction) tea.Cmd {
@@ -212,7 +212,7 @@ func (m *Model) runMarkedVolumeAction(action volume.VolumeAction) tea.Cmd {
 	m.Pages.Volumes.LastError = ""
 	m.clearVolumeInspect()
 
-	return volume.RunBulkVolumeAction(m.Docker, targets, action)
+	return volume.RunBulkVolumeAction(m.Docker.Volumes(), targets, action)
 }
 
 func (m *Model) selectedVolume() *types.Volume {
@@ -227,7 +227,7 @@ func (m *Model) selectedVolume() *types.Volume {
 }
 
 func (m *Model) clampVolumeState() {
-	m.Pages.Volumes.Marked = pruneMarked(m.Pages.Volumes.Marked, m.Snapshot.Volumes, func(volume docker.Volume) string {
+	m.Pages.Volumes.Marked = pruneMarked(m.Pages.Volumes.Marked, m.Snapshot.Volumes, func(volume types.Volume) string {
 		return volume.Name
 	})
 

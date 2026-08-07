@@ -211,10 +211,10 @@ func (m *Model) runNetworkAction(action network.NetworkAction, target string) te
 	m.Pages.Networks.LastError = ""
 
 	if action == network.InspectNetworkAction {
-		return network.RunNetworkInspect(m.Docker, networkName)
+		return network.RunNetworkInspect(m.Docker.Networks(), networkName)
 	}
 
-	return network.RunNetworkAction(m.Docker, networkName, target, action)
+	return network.RunNetworkAction(m.Docker.Networks(), networkName, target, action)
 }
 func (m *Model) selectedNetwork() *types.Network {
 	networks := networkpage.FilteredNetworks(m.Snapshot.Networks, m.Pages.Networks)

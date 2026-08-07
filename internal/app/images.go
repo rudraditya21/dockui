@@ -105,7 +105,7 @@ func (m *Model) handleImagesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.clearImageFeedback()
 		m.clearImageInspect()
 		m.clearImageHistory()
-		m.Pages.Images.Prompt = imagepage.PromptState{Active: true, Action: docker.TagImageAction}
+		m.Pages.Images.Prompt = imagepage.PromptState{Active: true, Action: image.TagImageAction}
 		return nil, true
 	case "d":
 		if m.selectedImage() == nil {
@@ -134,10 +134,10 @@ func (m *Model) handleImagesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		switch {
 		case m.Pages.Images.PendingBulkRemove:
 			m.Pages.Images.PendingBulkRemove = false
-			return m.runMarkedImageAction(docker.RemoveImageAction), true
+			return m.runMarkedImageAction(image.RemoveImageAction), true
 		case m.Pages.Images.PendingRemove:
 			m.Pages.Images.PendingRemove = false
-			return m.runImageAction(docker.RemoveImageAction), true
+			return m.runImageAction(image.RemoveImageAction), true
 		case m.Pages.Images.PendingPrune:
 			m.Pages.Images.PendingPrune = false
 			return m.runImagePruneAction(), true
@@ -187,7 +187,7 @@ func (m *Model) handleImagePromptInput(msg tea.KeyMsg) tea.Cmd {
 	case tea.KeyEsc:
 		m.Pages.Images.Prompt = imagepage.PromptState{}
 	case tea.KeyEnter:
-		if m.Pages.Images.Prompt.Action == docker.TagImageAction {
+		if m.Pages.Images.Prompt.Action == image.TagImageAction {
 			target := m.Pages.Images.Prompt.Value
 			m.Pages.Images.Prompt = imagepage.PromptState{}
 			return m.runImageTagAction(target)
@@ -216,13 +216,13 @@ func (m *Model) moveImageSelection(delta int) {
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 }
 
-func (m *Model) runImageAction(action docker.ImageAction) tea.Cmd {
+func (m *Model) runImageAction(action image.ImageAction) tea.Cmd {
 	if m.Pages.Images.Busy {
 		return nil
 	}
 
-	image := m.selectedImage()
-	if image == nil {
+	selected := m.selectedImage()
+	if selected == nil {
 		m.setImageActionError("no image selected")
 		return nil
 	}
@@ -237,10 +237,10 @@ func (m *Model) runImageAction(action docker.ImageAction) tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageAction(m.Docker, image.ID, action)
+	return image.RunImageAction(m.Docker.Images(), selected.ID, action)
 }
 
-func (m *Model) runMarkedImageAction(action docker.ImageAction) tea.Cmd {
+func (m *Model) runMarkedImageAction(action image.ImageAction) tea.Cmd {
 	if m.Pages.Images.Busy {
 		return nil
 	}
@@ -261,7 +261,7 @@ func (m *Model) runMarkedImageAction(action docker.ImageAction) tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunBulkImageAction(m.Docker, targets, action)
+	return image.RunBulkImageAction(m.Docker.Images(), targets, action)
 }
 
 func (m *Model) runImagePruneAction() tea.Cmd {
@@ -279,7 +279,7 @@ func (m *Model) runImagePruneAction() tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageAction(m.Docker, "", docker.PruneImageAction)
+	return image.RunImageAction(m.Docker.Images(), "", image.PruneImageAction)
 }
 
 func (m *Model) runImagePruneUnusedAction() tea.Cmd {
@@ -298,7 +298,7 @@ func (m *Model) runImagePruneUnusedAction() tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageAction(m.Docker, "", docker.PruneUnusedImageAction)
+	return image.RunImageAction(m.Docker.Images(), "", image.PruneUnusedImageAction)
 }
 
 func (m *Model) runImageInspectAction() tea.Cmd {
@@ -306,8 +306,8 @@ func (m *Model) runImageInspectAction() tea.Cmd {
 		return nil
 	}
 
-	image := m.selectedImage()
-	if image == nil {
+	selected := m.selectedImage()
+	if selected == nil {
 		m.setImageActionError("no image selected")
 		return nil
 	}
@@ -317,7 +317,7 @@ func (m *Model) runImageInspectAction() tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageInspect(m.Docker, image.ID)
+	return image.RunImageInspect(m.Docker.Images(), selected.ID)
 }
 
 func (m *Model) runImageHistoryAction() tea.Cmd {
@@ -325,8 +325,8 @@ func (m *Model) runImageHistoryAction() tea.Cmd {
 		return nil
 	}
 
-	image := m.selectedImage()
-	if image == nil {
+	selected := m.selectedImage()
+	if selected == nil {
 		m.setImageActionError("no image selected")
 		return nil
 	}
@@ -336,7 +336,7 @@ func (m *Model) runImageHistoryAction() tea.Cmd {
 	m.clearImageInspect()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageHistory(m.Docker, image.ID)
+	return image.RunImageHistory(m.Docker.Images(), selected.ID)
 }
 
 func (m *Model) runImageTagAction(target string) tea.Cmd {
@@ -344,8 +344,8 @@ func (m *Model) runImageTagAction(target string) tea.Cmd {
 		return nil
 	}
 
-	image := m.selectedImage()
-	if image == nil {
+	selected := m.selectedImage()
+	if selected == nil {
 		m.setImageActionError("no image selected")
 		return nil
 	}
@@ -356,7 +356,7 @@ func (m *Model) runImageTagAction(target string) tea.Cmd {
 	m.clearImageHistory()
 	m.Pages.Images.Prompt = imagepage.PromptState{}
 
-	return docker.RunImageActionWithTarget(m.Docker, image.ID, target, docker.TagImageAction)
+	return image.RunImageActionWithTarget(m.Docker.Images(), selected.ID, target, image.TagImageAction)
 }
 
 func (m *Model) selectedImage() *types.Image {
