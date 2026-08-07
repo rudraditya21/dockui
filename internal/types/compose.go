@@ -17,3 +17,7 @@ type ComposeDetails struct {
 	StoppedCount int
 	Services     []ComposeService
 }
+
+type ComposeLogsOptions struct {
+	Tail int
+}
