@@ -2,6 +2,7 @@ package volume
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -14,7 +15,7 @@ type VolumeActionMsg struct {
 	Details *types.VolumeDetails
 }
 
-func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.Cmd {
+func RunVolumeAction(service *docker.Service, volume string, action VolumeAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunVolumeAction(volume, action)
 
@@ -27,7 +28,7 @@ func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.C
 	}
 }
 
-func RunBulkVolumeAction(service *Service, volumes []string, action VolumeAction) tea.Cmd {
+func RunBulkVolumeAction(service *docker.Service, volumes []string, action VolumeAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunBulkVolumeAction(volumes, action)
 
@@ -45,7 +46,7 @@ func RunBulkVolumeAction(service *Service, volumes []string, action VolumeAction
 	}
 }
 
-func RunVolumeInspect(service *Service, volume string) tea.Cmd {
+func RunVolumeInspect(service *docker.Service, volume string) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunVolumeInspect(volume)
 

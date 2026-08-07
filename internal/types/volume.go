@@ -24,3 +24,11 @@ type VolumeDetails struct {
 	Labels             []string
 	Options            []string
 }
+
+type VolumeInspect struct {
+	CreatedAt   string
+	Size        string
+	Mountpoint  string
+	Labels      string
+	UsageSource string
+}

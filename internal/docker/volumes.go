@@ -206,11 +206,3 @@ func uniqueStrings(values []string) []string {
 
 	return result
 }
-
-type volumeInspect struct {
-	CreatedAt   string
-	Size        string
-	Mountpoint  string
-	Labels      string
-	UsageSource string
-}
