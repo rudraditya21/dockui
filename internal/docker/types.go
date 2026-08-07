@@ -2,46 +2,6 @@ package docker
 
 import "github.com/rudraditya21/dockui/internal/types"
 
-type FeatureStatus struct {
-	Available bool
-	Version   string
-	Error     string
-}
-
-type DiskUsage struct {
-	Type        string
-	TotalCount  string
-	Active      string
-	Size        string
-	Reclaimable string
-}
-
-type System struct {
-	Name              string
-	Driver            string
-	DockerRootDir     string
-	OperatingSystem   string
-	OSVersion         string
-	OSType            string
-	Architecture      string
-	KernelVersion     string
-	LoggingDriver     string
-	CgroupDriver      string
-	DefaultRuntime    string
-	Containers        int
-	ContainersRunning int
-	ContainersPaused  int
-	ContainersStopped int
-	Images            int
-	CPUs              int
-	MemoryTotal       int64
-	Experimental      bool
-	Warnings          []string
-	Buildx            FeatureStatus
-	Compose           FeatureStatus
-	DiskUsage         []DiskUsage
-}
-
 type Container struct {
 	ID            string
 	Name          string
@@ -201,7 +161,7 @@ type ComposeDetails struct {
 
 type Snapshot struct {
 	Info       types.Info
-	System     System
+	System     types.System
 	Errors     types.Errors
 	Containers []Container
 	Images     []Image

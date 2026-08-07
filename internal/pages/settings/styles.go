@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func renderWarnings(warnings []string, width int) string {
@@ -45,7 +45,7 @@ func engineStatusLabel(connected bool) string {
 		Render(" DISCONNECTED ")
 }
 
-func featureStatusLabel(feature docker.FeatureStatus) string {
+func featureStatusLabel(feature types.FeatureStatus) string {
 	if feature.Available {
 		version := components.FallbackText(feature.Version, "available")
 		return lipgloss.NewStyle().

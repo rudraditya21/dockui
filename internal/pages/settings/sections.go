@@ -6,6 +6,7 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func renderOverview(snapshot docker.Snapshot, width int) string {
@@ -30,7 +31,7 @@ func renderOverview(snapshot docker.Snapshot, width int) string {
 	return components.TrimBlock(b.String(), 9)
 }
 
-func renderRuntime(system docker.System, width int) string {
+func renderRuntime(system types.System, width int) string {
 	var b strings.Builder
 
 	b.WriteString("Runtime\n")
@@ -51,7 +52,7 @@ func renderRuntime(system docker.System, width int) string {
 	return components.TrimBlock(b.String(), 12)
 }
 
-func renderFeatures(system docker.System, width int) string {
+func renderFeatures(system types.System, width int) string {
 	var b strings.Builder
 
 	b.WriteString("Features\n")
@@ -103,7 +104,7 @@ func renderCleanup(snapshot docker.Snapshot, state State, width int) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-func renderDiskUsage(rows []docker.DiskUsage, width int) string {
+func renderDiskUsage(rows []types.DiskUsage, width int) string {
 	var b strings.Builder
 
 	b.WriteString("Disk Usage\n")

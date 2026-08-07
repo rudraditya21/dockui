@@ -6,6 +6,7 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/docker"
 	networkpage "github.com/rudraditya21/dockui/internal/pages/network"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type CleanupItem struct {
@@ -93,7 +94,7 @@ func buildCacheImpact(snapshot docker.Snapshot) string {
 	return "reclaims dangling builder cache"
 }
 
-func diskUsageReclaimable(rows []docker.DiskUsage, kind string) string {
+func diskUsageReclaimable(rows []types.DiskUsage, kind string) string {
 	kind = strings.ToLower(strings.TrimSpace(kind))
 	for _, row := range rows {
 		if strings.Contains(strings.ToLower(row.Type), kind) {
