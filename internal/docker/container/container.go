@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -20,7 +20,7 @@ func (s *Service) containers() ([]types.Container, string) {
 		Status string `json:"Status"`
 	}
 
-	rows, err := docker.DecodeJSONLines[containerRow]("ps", "-a", "--format", "{{json .}}")
+	rows, err := dockershared.DecodeJSONLines[containerRow]("ps", "-a", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -65,11 +65,11 @@ func (s *Service) containers() ([]types.Container, string) {
 		}
 
 		if stats, ok := statsByID[row.ID]; ok {
-			container.CPU = docker.FallbackMetric(stats.CPU, "-")
-			container.Memory = docker.FallbackMetric(stats.Memory, "-")
-			container.MemoryPercent = docker.FallbackMetric(stats.MemoryPercent, "-")
-			container.DiskIO = docker.FallbackMetric(stats.DiskIO, "-")
-			container.NetworkIO = docker.FallbackMetric(stats.NetworkIO, "-")
+			container.CPU = dockershared.FallbackMetric(stats.CPU, "-")
+			container.Memory = dockershared.FallbackMetric(stats.Memory, "-")
+			container.MemoryPercent = dockershared.FallbackMetric(stats.MemoryPercent, "-")
+			container.DiskIO = dockershared.FallbackMetric(stats.DiskIO, "-")
+			container.NetworkIO = dockershared.FallbackMetric(stats.NetworkIO, "-")
 		}
 
 		containers = append(containers, container)
@@ -84,9 +84,9 @@ func (s *Service) inspectContainers(ids []string) (map[string]types.ContainerIns
 	}
 
 	args := append([]string{"inspect"}, ids...)
-	stdout, stderr, err := docker.RunDocker(args...)
+	stdout, stderr, err := dockershared.RunDocker(args...)
 	if err != nil {
-		return nil, docker.FormatCommandError("docker inspect", stderr, err)
+		return nil, dockershared.FormatCommandError("docker inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -112,7 +112,7 @@ func (s *Service) inspectContainers(ids []string) (map[string]types.ContainerIns
 		}
 		sort.Strings(networkNames)
 
-		result[docker.ShortContainerID(inspection.ID)] = types.ContainerInspect{
+		result[dockershared.ShortContainerID(inspection.ID)] = types.ContainerInspect{
 			CreatedUnix: parseContainerCreatedAt(inspection.Created),
 			PID:         inspection.State.Pid,
 			Networks:    strings.Join(networkNames, ","),
@@ -132,7 +132,7 @@ func (s *Service) containerStats() (map[string]types.ContainerStat, string) {
 		BlockIO  string `json:"BlockIO"`
 	}
 
-	rows, err := docker.DecodeJSONLines[statsRow]("stats", "--no-stream", "--format", "{{json .}}")
+	rows, err := dockershared.DecodeJSONLines[statsRow]("stats", "--no-stream", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -161,11 +161,11 @@ func (s *Service) ContainerLiveStats() ([]types.ContainerLiveStats, string) {
 	for id, stat := range statsByID {
 		stats = append(stats, types.ContainerLiveStats{
 			ID:            id,
-			CPU:           docker.FallbackMetric(stat.CPU, "-"),
-			Memory:        docker.FallbackMetric(stat.Memory, "-"),
-			MemoryPercent: docker.FallbackMetric(stat.MemoryPercent, "-"),
-			DiskIO:        docker.FallbackMetric(stat.DiskIO, "-"),
-			NetworkIO:     docker.FallbackMetric(stat.NetworkIO, "-"),
+			CPU:           dockershared.FallbackMetric(stat.CPU, "-"),
+			Memory:        dockershared.FallbackMetric(stat.Memory, "-"),
+			MemoryPercent: dockershared.FallbackMetric(stat.MemoryPercent, "-"),
+			DiskIO:        dockershared.FallbackMetric(stat.DiskIO, "-"),
+			NetworkIO:     dockershared.FallbackMetric(stat.NetworkIO, "-"),
 		})
 	}
 
@@ -177,9 +177,9 @@ func (s *Service) ContainerLiveStats() ([]types.ContainerLiveStats, string) {
 }
 
 func (s *Service) RunContainerInspect(container string) (types.ContainerDetails, string) {
-	stdout, stderr, err := docker.RunDocker("inspect", container)
+	stdout, stderr, err := dockershared.RunDocker("inspect", container)
 	if err != nil {
-		return types.ContainerDetails{}, docker.FormatCommandError("docker inspect", stderr, err)
+		return types.ContainerDetails{}, dockershared.FormatCommandError("docker inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -243,21 +243,21 @@ func (s *Service) RunContainerInspect(container string) (types.ContainerDetails,
 
 	inspection := inspections[0]
 	details := types.ContainerDetails{
-		ID:            docker.ShortContainerID(inspection.ID),
+		ID:            dockershared.ShortContainerID(inspection.ID),
 		Name:          strings.TrimPrefix(strings.TrimSpace(inspection.Name), "/"),
-		Image:         docker.FallbackSystemField(inspection.Config.Image),
-		State:         docker.FallbackSystemField(inspection.State.Status),
-		Status:        docker.FallbackSystemField(inspection.State.Status),
+		Image:         dockershared.FallbackSystemField(inspection.Config.Image),
+		State:         dockershared.FallbackSystemField(inspection.State.Status),
+		Status:        dockershared.FallbackSystemField(inspection.State.Status),
 		Command:       joinCommand(inspection.Config.Cmd),
 		Entrypoint:    joinCommand(inspection.Config.Entrypoint),
-		WorkingDir:    docker.FallbackSystemField(inspection.Config.WorkingDir),
-		User:          docker.FallbackSystemField(inspection.Config.User),
-		CreatedAt:     docker.FormatCreatedAt(inspection.Created),
+		WorkingDir:    dockershared.FallbackSystemField(inspection.Config.WorkingDir),
+		User:          dockershared.FallbackSystemField(inspection.Config.User),
+		CreatedAt:     dockershared.FormatCreatedAt(inspection.Created),
 		RestartPolicy: formatRestartPolicy(inspection.HostConfig.RestartPolicy.Name, inspection.HostConfig.RestartPolicy.MaximumRetryCount),
 		HealthStatus:  formatHealthStatus(inspection.State.Health),
 		Healthcheck:   formatHealthcheck(inspection.Config.Healthcheck),
 		Env:           append([]string(nil), inspection.Config.Env...),
-		Labels:        sortedLabelPairs(inspection.Config.Labels),
+		Labels:        dockershared.SortedLabelPairs(inspection.Config.Labels),
 	}
 
 	details.Mounts, details.BindMounts = formatContainerMounts(inspection.Mounts)

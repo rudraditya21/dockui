@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 	"github.com/rudraditya21/dockui/internal/utils"
 )
@@ -18,7 +18,7 @@ func (s *Service) volumes() ([]types.Volume, string) {
 		Scope  string `json:"Scope"`
 	}
 
-	rows, err := docker.DecodeJSONLines[volumeRow]("volume", "ls", "--format", "{{json .}}")
+	rows, err := dockershared.DecodeJSONLines[volumeRow]("volume", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -66,9 +66,9 @@ func (s *Service) inspectVolumes(names []string) (map[string]types.VolumeInspect
 	}
 
 	args := append([]string{"volume", "inspect"}, names...)
-	stdout, stderr, err := docker.RunDocker(args...)
+	stdout, stderr, err := dockershared.RunDocker(args...)
 	if err != nil {
-		return nil, docker.FormatCommandError("docker volume inspect", stderr, err)
+		return nil, dockershared.FormatCommandError("docker volume inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -93,15 +93,15 @@ func (s *Service) inspectVolumes(names []string) (map[string]types.VolumeInspect
 		if inspection.UsageData != nil {
 			size = utils.HumanBytes(inspection.UsageData.Size)
 			usageSource = "docker usage data"
-		} else if mountSize := docker.DirectorySize(inspection.Mountpoint); mountSize != "" {
+		} else if mountSize := dockershared.DirectorySize(inspection.Mountpoint); mountSize != "" {
 			size = mountSize
 			usageSource = "mountpoint scan"
 		}
 
 		result[inspection.Name] = types.VolumeInspect{
-			CreatedAt:   docker.FormatCreatedAt(inspection.CreatedAt),
+			CreatedAt:   dockershared.FormatCreatedAt(inspection.CreatedAt),
 			Size:        size,
-			Mountpoint:  docker.FallbackSystemField(inspection.Mountpoint),
+			Mountpoint:  dockershared.FallbackSystemField(inspection.Mountpoint),
 			Labels:      formatLabels(inspection.Labels),
 			UsageSource: usageSource,
 		}
@@ -111,9 +111,9 @@ func (s *Service) inspectVolumes(names []string) (map[string]types.VolumeInspect
 }
 
 func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
-	stdout, stderr, err := docker.RunDocker("ps", "-aq")
+	stdout, stderr, err := dockershared.RunDocker("ps", "-aq")
 	if err != nil {
-		return nil, docker.FormatCommandError("docker ps -aq", stderr, err)
+		return nil, dockershared.FormatCommandError("docker ps -aq", stderr, err)
 	}
 
 	ids := strings.Fields(stdout)
@@ -122,9 +122,9 @@ func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
 	}
 
 	args := append([]string{"inspect"}, ids...)
-	stdout, stderr, err = docker.RunDocker(args...)
+	stdout, stderr, err = dockershared.RunDocker(args...)
 	if err != nil {
-		return nil, docker.FormatCommandError("docker inspect", stderr, err)
+		return nil, dockershared.FormatCommandError("docker inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -156,16 +156,16 @@ func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
 
 	for name, containers := range result {
 		sort.Strings(containers)
-		result[name] = docker.UniqueStrings(containers)
+		result[name] = dockershared.UniqueStrings(containers)
 	}
 
 	return result, ""
 }
 
-func (s *docker.Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) {
-	stdout, stderr, err := docker.RunDocker("volume", "inspect", volume)
+func (s *Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) {
+	stdout, stderr, err := dockershared.RunDocker("volume", "inspect", volume)
 	if err != nil {
-		return types.VolumeDetails{}, docker.FormatCommandError("docker volume inspect", stderr, err)
+		return types.VolumeDetails{}, dockershared.FormatCommandError("docker volume inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -195,7 +195,7 @@ func (s *docker.Service) RunVolumeInspect(volume string) (types.VolumeDetails, s
 	if inspection.UsageData != nil {
 		size = utils.HumanBytes(inspection.UsageData.Size)
 		usageSource = "docker usage data"
-	} else if mountSize := docker.DirectorySize(inspection.Mountpoint); mountSize != "" {
+	} else if mountSize := dockershared.DirectorySize(inspection.Mountpoint); mountSize != "" {
 		size = mountSize
 		usageSource = "mountpoint scan"
 	}
@@ -207,15 +207,15 @@ func (s *docker.Service) RunVolumeInspect(volume string) (types.VolumeDetails, s
 
 	details := types.VolumeDetails{
 		Name:               inspection.Name,
-		Driver:             docker.FallbackSystemField(inspection.Driver),
-		Scope:              docker.FallbackSystemField(inspection.Scope),
-		CreatedAt:          docker.FormatCreatedAt(inspection.CreatedAt),
-		Mountpoint:         docker.FallbackSystemField(inspection.Mountpoint),
+		Driver:             dockershared.FallbackSystemField(inspection.Driver),
+		Scope:              dockershared.FallbackSystemField(inspection.Scope),
+		CreatedAt:          dockershared.FormatCreatedAt(inspection.CreatedAt),
+		Mountpoint:         dockershared.FallbackSystemField(inspection.Mountpoint),
 		Size:               size,
 		UsageSource:        usageSource,
 		AttachedContainers: append([]string(nil), attachedByName[inspection.Name]...),
-		Labels:             sortedLabelPairs(inspection.Labels),
-		Options:            sortedLabelPairs(inspection.Options),
+		Labels:             dockershared.SortedLabelPairs(inspection.Labels),
+		Options:            dockershared.SortedLabelPairs(inspection.Options),
 	}
 
 	sort.Strings(details.AttachedContainers)

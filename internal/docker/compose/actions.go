@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -45,11 +46,11 @@ func (s *Service) RunComposeAction(project types.Project, action ComposeAction) 
 }
 
 func (s *Service) RunComposeLogs(project types.Project, options types.ComposeLogsOptions) (string, string) {
-	args := []string{"logs", "--tail", fmt.Sprintf("%d", normalizeTail(options.Tail)), "--no-color"}
+	args := []string{"logs", "--tail", fmt.Sprintf("%d", dockershared.NormalizeTail(options.Tail)), "--no-color"}
 
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
-		return "", formatCommandError("docker compose logs", stderr, err)
+		return "", dockershared.FormatCommandError("docker compose logs", stderr, err)
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
@@ -58,7 +59,7 @@ func (s *Service) RunComposeLogs(project types.Project, options types.ComposeLog
 func (s *Service) RunComposeInspect(project types.Project) (types.ComposeDetails, string) {
 	stdout, stderr, err := runComposeProject(project, "ps", "--all", "--format", "json")
 	if err != nil {
-		return types.ComposeDetails{}, formatCommandError("docker compose ps", stderr, err)
+		return types.ComposeDetails{}, dockershared.FormatCommandError("docker compose ps", stderr, err)
 	}
 
 	rows, parseErr := composePSRows(stdout)
@@ -103,7 +104,7 @@ func (s *Service) RunComposeInspect(project types.Project) (types.ComposeDetails
 func runComposeMutation(project types.Project, args ...string) (string, string) {
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
-		return "", formatCommandError("docker compose "+strings.Join(args, " "), stderr, err)
+		return "", dockershared.FormatCommandError("docker compose "+strings.Join(args, " "), stderr, err)
 	}
 
 	output := strings.TrimSpace(stdout)
@@ -119,7 +120,7 @@ func runComposeProject(project types.Project, args ...string) (string, string, e
 	composeArgs = append(composeArgs, composeProjectFlags(project)...)
 	composeArgs = append(composeArgs, args...)
 
-	return runDockerWithDir(composeProjectDir(project.ConfigFiles), composeArgs...)
+	return dockershared.RunDockerWithDir(composeProjectDir(project.ConfigFiles), composeArgs...)
 }
 
 func composeProjectFlags(project types.Project) []string {
@@ -192,7 +193,7 @@ func composePSRows(stdout string) ([]composePSRow, string) {
 		return rows, ""
 	}
 
-	return decodeJSONLinesFromOutput[composePSRow](stdout)
+	return dockershared.DecodeJSONLinesFromOutput[composePSRow](stdout)
 }
 
 func formatComposePorts(publishers []struct {

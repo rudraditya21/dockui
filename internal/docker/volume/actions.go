@@ -3,7 +3,7 @@ package volume
 import (
 	"fmt"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 )
 
 type VolumeAction string
@@ -22,7 +22,7 @@ func (s *Service) RunVolumeAction(volume string, action VolumeAction) (string, s
 		}
 		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveVolumeAction:
-		return docker.RunContainerMutation("volume", "rm", volume)
+		return dockershared.RunContainerMutation("volume", "rm", volume)
 	default:
 		return "", fmt.Sprintf("unsupported volume action: %s", action)
 	}
@@ -31,7 +31,7 @@ func (s *Service) RunVolumeAction(volume string, action VolumeAction) (string, s
 func (s *Service) RunBulkVolumeAction(volumes []string, action VolumeAction) (string, string) {
 	switch action {
 	case RemoveVolumeAction:
-		return docker.RunBulkAction("volume", volumes, string(action), func(volume string) (string, string) {
+		return dockershared.RunBulkAction("volume", volumes, string(action), func(volume string) (string, string) {
 			return s.RunVolumeAction(volume, action)
 		})
 	default:

@@ -3,7 +3,7 @@ package network
 import (
 	"fmt"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 )
 
 type NetworkAction string
@@ -19,9 +19,9 @@ const (
 func (s *Service) RunNetworkAction(network, target string, action NetworkAction) (string, string) {
 	switch action {
 	case CreateNetworkAction:
-		_, stderr, err := docker.RunDocker("network", "create", target)
+		_, stderr, err := dockershared.RunDocker("network", "create", target)
 		if err != nil {
-			return "", docker.FormatCommandError("docker network create", stderr, err)
+			return "", dockershared.FormatCommandError("docker network create", stderr, err)
 		}
 
 		return fmt.Sprintf("created network %s", target), ""
@@ -33,23 +33,23 @@ func (s *Service) RunNetworkAction(network, target string, action NetworkAction)
 
 		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveNetworkAction:
-		_, stderr, err := docker.RunDocker("network", "rm", network)
+		_, stderr, err := dockershared.RunDocker("network", "rm", network)
 		if err != nil {
-			return "", docker.FormatCommandError("docker network rm", stderr, err)
+			return "", dockershared.FormatCommandError("docker network rm", stderr, err)
 		}
 
 		return fmt.Sprintf("removed network %s", network), ""
 	case ConnectNetworkAction:
-		_, stderr, err := docker.RunDocker("network", "connect", network, target)
+		_, stderr, err := dockershared.RunDocker("network", "connect", network, target)
 		if err != nil {
-			return "", docker.FormatCommandError("docker network connect", stderr, err)
+			return "", dockershared.FormatCommandError("docker network connect", stderr, err)
 		}
 
 		return fmt.Sprintf("connected %s to %s", target, network), ""
 	case DisconnectNetworkAction:
-		_, stderr, err := docker.RunDocker("network", "disconnect", network, target)
+		_, stderr, err := dockershared.RunDocker("network", "disconnect", network, target)
 		if err != nil {
-			return "", docker.FormatCommandError("docker network disconnect", stderr, err)
+			return "", dockershared.FormatCommandError("docker network disconnect", stderr, err)
 		}
 
 		return fmt.Sprintf("disconnected %s from %s", target, network), ""

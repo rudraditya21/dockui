@@ -6,14 +6,14 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, string) {
-	stdout, stderr, err := docker.RunDocker("network", "inspect", network)
+	stdout, stderr, err := dockershared.RunDocker("network", "inspect", network)
 	if err != nil {
-		return types.NetworkDetails{}, docker.FormatCommandError("docker network inspect", stderr, err)
+		return types.NetworkDetails{}, dockershared.FormatCommandError("docker network inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -54,17 +54,17 @@ func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, strin
 
 	inspection := inspections[0]
 	details := types.NetworkDetails{
-		ID:         docker.ShortContainerID(inspection.ID),
+		ID:         dockershared.ShortContainerID(inspection.ID),
 		Name:       inspection.Name,
-		Driver:     docker.FallbackSystemField(inspection.Driver),
-		Scope:      docker.FallbackSystemField(inspection.Scope),
-		CreatedAt:  docker.FormatCreatedAt(inspection.Created),
+		Driver:     dockershared.FallbackSystemField(inspection.Driver),
+		Scope:      dockershared.FallbackSystemField(inspection.Scope),
+		CreatedAt:  dockershared.FormatCreatedAt(inspection.Created),
 		Internal:   inspection.Internal,
 		Attachable: inspection.Attachable,
 		Ingress:    inspection.Ingress,
 		EnableIPv6: inspection.EnableIPv6,
-		Labels:     docker.SortedLabelPairs(inspection.Labels),
-		Options:    docker.SortedLabelPairs(inspection.Options),
+		Labels:     dockershared.SortedLabelPairs(inspection.Labels),
+		Options:    dockershared.SortedLabelPairs(inspection.Options),
 	}
 
 	for _, cfg := range inspection.IPAM.Config {

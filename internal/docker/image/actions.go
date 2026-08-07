@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 )
 
 type ImageAction string
@@ -25,14 +25,14 @@ func (s *Service) RunImageAction(image string, action ImageAction) (string, stri
 func (s *Service) RunImageActionWithTarget(image, target string, action ImageAction) (string, string) {
 	switch action {
 	case RemoveImageAction:
-		return docker.RunContainerMutation("rmi", "-f", image)
+		return dockershared.RunContainerMutation("rmi", "-f", image)
 	case PruneImageAction:
-		if _, err := docker.RunContainerMutation("image", "prune", "-f"); err != "" {
+		if _, err := dockershared.RunContainerMutation("image", "prune", "-f"); err != "" {
 			return "", err
 		}
 		return "pruned dangling images", ""
 	case PruneUnusedImageAction:
-		if _, err := docker.RunContainerMutation("image", "prune", "-a", "-f"); err != "" {
+		if _, err := dockershared.RunContainerMutation("image", "prune", "-a", "-f"); err != "" {
 			return "", err
 		}
 		return "pruned unused images", ""
@@ -41,7 +41,7 @@ func (s *Service) RunImageActionWithTarget(image, target string, action ImageAct
 		if target == "" {
 			return "", "tag target cannot be empty"
 		}
-		return docker.RunContainerMutation("image", "tag", image, target)
+		return dockershared.RunContainerMutation("image", "tag", image, target)
 	case InspectImageAction:
 		details, err := s.RunImageInspect(image)
 		if err != "" {
@@ -64,7 +64,7 @@ func (s *Service) RunImageActionWithTarget(image, target string, action ImageAct
 func (s *Service) RunBulkImageAction(images []string, action ImageAction) (string, string) {
 	switch action {
 	case RemoveImageAction:
-		return docker.RunBulkAction("image", images, string(action), func(image string) (string, string) {
+		return dockershared.RunBulkAction("image", images, string(action), func(image string) (string, string) {
 			return s.RunImageAction(image, action)
 		})
 	default:

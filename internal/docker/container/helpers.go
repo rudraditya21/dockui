@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 )
 
 func parseContainerCreatedAt(value string) int64 {
@@ -106,7 +106,7 @@ func formatContainerMounts(mounts []struct {
 			source = "-"
 		}
 
-		line := fmt.Sprintf("%s %s -> %s (%s)", mount.Type, source, docker.FallbackSystemField(mount.Destination), mode)
+		line := fmt.Sprintf("%s %s -> %s (%s)", mount.Type, source, dockershared.FallbackSystemField(mount.Destination), mode)
 		all = append(all, line)
 		if mount.Type == "bind" {
 			binds = append(binds, line)

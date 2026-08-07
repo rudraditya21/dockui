@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -23,13 +23,13 @@ const (
 func (s *Service) RunContainerAction(container string, action ContainerAction) (string, string) {
 	switch action {
 	case StartContainerAction:
-		return docker.RunContainerMutation("start", container)
+		return dockershared.RunContainerMutation("start", container)
 	case StopContainerAction:
-		return docker.RunContainerMutation("stop", container)
+		return dockershared.RunContainerMutation("stop", container)
 	case RestartContainerAction:
-		return docker.RunContainerMutation("restart", container)
+		return dockershared.RunContainerMutation("restart", container)
 	case RemoveContainerAction:
-		return docker.RunContainerMutation("rm", "-f", container)
+		return dockershared.RunContainerMutation("rm", "-f", container)
 	case LogsContainerAction:
 		return s.RunContainerLogs(container, types.ContainerLogsOptions{Tail: 200})
 	case InspectContainerAction:
@@ -47,15 +47,15 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 }
 
 func (s *Service) RunContainerLogs(container string, options types.ContainerLogsOptions) (string, string) {
-	args := []string{"logs", "--tail", fmt.Sprintf("%d", docker.NormalizeTail(options.Tail))}
+	args := []string{"logs", "--tail", fmt.Sprintf("%d", dockershared.NormalizeTail(options.Tail))}
 	if options.Timestamps {
 		args = append(args, "--timestamps")
 	}
 	args = append(args, container)
 
-	stdout, stderr, err := docker.RunDocker(args...)
+	stdout, stderr, err := dockershared.RunDocker(args...)
 	if err != nil {
-		return "", docker.FormatCommandError("docker logs", stderr, err)
+		return "", dockershared.FormatCommandError("docker logs", stderr, err)
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
@@ -67,9 +67,9 @@ func (s *Service) RunContainerExec(container, command string) (string, string) {
 		return "", "exec command cannot be empty"
 	}
 
-	stdout, stderr, err := docker.RunDocker("exec", container, "sh", "-lc", command)
+	stdout, stderr, err := dockershared.RunDocker("exec", container, "sh", "-lc", command)
 	if err != nil {
-		return "", docker.FormatCommandError("docker exec", stderr, err)
+		return "", dockershared.FormatCommandError("docker exec", stderr, err)
 	}
 
 	output := strings.TrimRight(stdout, "\n")
@@ -83,7 +83,7 @@ func (s *Service) RunContainerExec(container, command string) (string, string) {
 func (s *Service) RunBulkContainerAction(containers []string, action ContainerAction) (string, string) {
 	switch action {
 	case StartContainerAction, StopContainerAction, RestartContainerAction, RemoveContainerAction:
-		return docker.RunBulkAction("container", containers, string(action), func(container string) (string, string) {
+		return dockershared.RunBulkAction("container", containers, string(action), func(container string) (string, string) {
 			return s.RunContainerAction(container, action)
 		})
 	default:

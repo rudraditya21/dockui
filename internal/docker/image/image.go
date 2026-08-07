@@ -6,15 +6,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
 	"github.com/rudraditya21/dockui/internal/types"
 	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
-	stdout, stderr, err := docker.RunDocker("image", "inspect", image)
+	stdout, stderr, err := dockershared.RunDocker("image", "inspect", image)
 	if err != nil {
-		return types.ImageDetails{}, docker.FormatCommandError("docker image inspect", stderr, err)
+		return types.ImageDetails{}, dockershared.FormatCommandError("docker image inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -58,21 +58,21 @@ func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
 	sort.Strings(env)
 
 	details := types.ImageDetails{
-		ID:           docker.ShortContainerID(inspection.ID),
+		ID:           dockershared.ShortContainerID(inspection.ID),
 		RepoTags:     sortedCopy(inspection.RepoTags),
 		RepoDigests:  sortedCopy(inspection.RepoDigests),
-		CreatedAt:    docker.FormatCreatedAt(inspection.Created),
+		CreatedAt:    dockershared.FormatCreatedAt(inspection.Created),
 		Size:         utils.HumanBytes(inspection.Size),
 		VirtualSize:  utils.HumanBytes(inspection.VirtualSize),
-		Architecture: docker.FallbackSystemField(inspection.Architecture),
-		OS:           docker.FallbackSystemField(inspection.Os),
-		User:         docker.FallbackSystemField(inspection.Config.User),
-		WorkingDir:   docker.FallbackSystemField(inspection.Config.WorkingDir),
+		Architecture: dockershared.FallbackSystemField(inspection.Architecture),
+		OS:           dockershared.FallbackSystemField(inspection.Os),
+		User:         dockershared.FallbackSystemField(inspection.Config.User),
+		WorkingDir:   dockershared.FallbackSystemField(inspection.Config.WorkingDir),
 		Entrypoint:   joinCommand(inspection.Config.Entrypoint),
 		Command:      joinCommand(inspection.Config.Cmd),
 		Env:          env,
 		ExposedPorts: exposedPorts,
-		Labels:       docker.SortedLabelPairs(inspection.Config.Labels),
+		Labels:       dockershared.SortedLabelPairs(inspection.Config.Labels),
 	}
 
 	if inspection.VirtualSize > inspection.Size {
@@ -100,7 +100,7 @@ func (s *Service) RunImageHistory(image string) ([]types.ImageHistoryEntry, stri
 		Comment      string `json:"Comment"`
 	}
 
-	rows, err := docker.DecodeJSONLines[historyRow]("history", "--no-trunc", "--format", "{{json .}}", image)
+	rows, err := dockershared.DecodeJSONLines[historyRow]("history", "--no-trunc", "--format", "{{json .}}", image)
 	if err != "" {
 		return nil, err
 	}
@@ -108,11 +108,11 @@ func (s *Service) RunImageHistory(image string) ([]types.ImageHistoryEntry, stri
 	history := make([]types.ImageHistoryEntry, 0, len(rows))
 	for _, row := range rows {
 		history = append(history, types.ImageHistoryEntry{
-			ID:           docker.FallbackSystemField(strings.TrimSpace(row.ID)),
-			CreatedSince: docker.FallbackSystemField(row.CreatedSince),
-			CreatedBy:    docker.FallbackSystemField(row.CreatedBy),
-			Size:         docker.FallbackSystemField(row.Size),
-			Comment:      docker.FallbackSystemField(row.Comment),
+			ID:           dockershared.FallbackSystemField(strings.TrimSpace(row.ID)),
+			CreatedSince: dockershared.FallbackSystemField(row.CreatedSince),
+			CreatedBy:    dockershared.FallbackSystemField(row.CreatedBy),
+			Size:         dockershared.FallbackSystemField(row.Size),
+			Comment:      dockershared.FallbackSystemField(row.Comment),
 		})
 	}
 

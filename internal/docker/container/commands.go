@@ -24,7 +24,16 @@ type ContainerActionMsg struct {
 	Details   *types.ContainerDetails
 }
 
-func FetchContainerStats(service *Service) tea.Cmd {
+type ServiceAPI interface {
+	ContainerLiveStats() ([]types.ContainerLiveStats, string)
+	RunContainerAction(string, ContainerAction) (string, string)
+	RunContainerLogs(string, types.ContainerLogsOptions) (string, string)
+	RunContainerInspect(string) (types.ContainerDetails, string)
+	RunContainerExec(string, string) (string, string)
+	RunBulkContainerAction([]string, ContainerAction) (string, string)
+}
+
+func FetchContainerStats(service ServiceAPI) tea.Cmd {
 	return func() tea.Msg {
 		stats, err := service.ContainerLiveStats()
 
@@ -36,7 +45,7 @@ func FetchContainerStats(service *Service) tea.Cmd {
 	}
 }
 
-func TickContainerStats(service *Service, interval time.Duration) tea.Cmd {
+func TickContainerStats(service ServiceAPI, interval time.Duration) tea.Cmd {
 	return tea.Tick(interval, func(t time.Time) tea.Msg {
 		stats, err := service.ContainerLiveStats()
 
@@ -48,7 +57,7 @@ func TickContainerStats(service *Service, interval time.Duration) tea.Cmd {
 	})
 }
 
-func RunContainerAction(service *Service, container string, action ContainerAction) tea.Cmd {
+func RunContainerAction(service ServiceAPI, container string, action ContainerAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunContainerAction(container, action)
 
@@ -61,7 +70,7 @@ func RunContainerAction(service *Service, container string, action ContainerActi
 	}
 }
 
-func RunContainerLogs(service *Service, container string, options types.ContainerLogsOptions) tea.Cmd {
+func RunContainerLogs(service ServiceAPI, container string, options types.ContainerLogsOptions) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunContainerLogs(container, options)
 
@@ -75,7 +84,7 @@ func RunContainerLogs(service *Service, container string, options types.Containe
 	}
 }
 
-func RunContainerInspect(service *Service, container string) tea.Cmd {
+func RunContainerInspect(service ServiceAPI, container string) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunContainerInspect(container)
 
@@ -92,7 +101,7 @@ func RunContainerInspect(service *Service, container string) tea.Cmd {
 	}
 }
 
-func RunContainerExec(service *Service, container, command string) tea.Cmd {
+func RunContainerExec(service ServiceAPI, container, command string) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunContainerExec(container, command)
 
@@ -106,7 +115,7 @@ func RunContainerExec(service *Service, container, command string) tea.Cmd {
 	}
 }
 
-func RunBulkContainerAction(service *Service, containers []string, action ContainerAction) tea.Cmd {
+func RunBulkContainerAction(service ServiceAPI, containers []string, action ContainerAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunBulkContainerAction(containers, action)
 

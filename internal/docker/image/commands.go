@@ -16,7 +16,15 @@ type ImageActionMsg struct {
 	History []types.ImageHistoryEntry
 }
 
-func RunImageAction(service *Service, image string, action ImageAction) tea.Cmd {
+type ServiceAPI interface {
+	RunImageAction(string, ImageAction) (string, string)
+	RunImageActionWithTarget(string, string, ImageAction) (string, string)
+	RunBulkImageAction([]string, ImageAction) (string, string)
+	RunImageInspect(string) (types.ImageDetails, string)
+	RunImageHistory(string) ([]types.ImageHistoryEntry, string)
+}
+
+func RunImageAction(service ServiceAPI, image string, action ImageAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunImageAction(image, action)
 
@@ -29,7 +37,7 @@ func RunImageAction(service *Service, image string, action ImageAction) tea.Cmd 
 	}
 }
 
-func RunImageActionWithTarget(service *Service, image, target string, action ImageAction) tea.Cmd {
+func RunImageActionWithTarget(service ServiceAPI, image, target string, action ImageAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunImageActionWithTarget(image, target, action)
 
@@ -43,7 +51,7 @@ func RunImageActionWithTarget(service *Service, image, target string, action Ima
 	}
 }
 
-func RunBulkImageAction(service *Service, images []string, action ImageAction) tea.Cmd {
+func RunBulkImageAction(service ServiceAPI, images []string, action ImageAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunBulkImageAction(images, action)
 
@@ -61,7 +69,7 @@ func RunBulkImageAction(service *Service, images []string, action ImageAction) t
 	}
 }
 
-func RunImageInspect(service *Service, image string) tea.Cmd {
+func RunImageInspect(service ServiceAPI, image string) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunImageInspect(image)
 
@@ -78,7 +86,7 @@ func RunImageInspect(service *Service, image string) tea.Cmd {
 	}
 }
 
-func RunImageHistory(service *Service, image string) tea.Cmd {
+func RunImageHistory(service ServiceAPI, image string) tea.Cmd {
 	return func() tea.Msg {
 		history, err := service.RunImageHistory(image)
 

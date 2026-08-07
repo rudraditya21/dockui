@@ -5,13 +5,30 @@ import (
 	"fmt"
 	"strings"
 
+	composepkg "github.com/rudraditya21/dockui/internal/docker/compose"
+	containerpkg "github.com/rudraditya21/dockui/internal/docker/container"
+	imagepkg "github.com/rudraditya21/dockui/internal/docker/image"
+	networkpkg "github.com/rudraditya21/dockui/internal/docker/network"
+	volumepkg "github.com/rudraditya21/dockui/internal/docker/volume"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
-type Service struct{}
+type Service struct {
+	containerService *containerpkg.Service
+	imageService     *imagepkg.Service
+	networkService   *networkpkg.Service
+	volumeService    *volumepkg.Service
+	composeService   *composepkg.Service
+}
 
 func NewService() *Service {
-	return &Service{}
+	return &Service{
+		containerService: containerpkg.NewService(),
+		imageService:     imagepkg.NewService(),
+		networkService:   networkpkg.NewService(),
+		volumeService:    volumepkg.NewService(),
+		composeService:   composepkg.NewService(),
+	}
 }
 
 func (s *Service) Snapshot() types.Snapshot {
@@ -56,7 +73,7 @@ func (s *Service) Snapshot() types.Snapshot {
 		snapshot.System.DiskUsage = diskUsage
 	}
 
-	containers, err := s.containers()
+	containers, err := s.containerService.List()
 	snapshot.Containers = containers
 	if err != "" {
 		snapshot.Errors.Containers = err
@@ -69,7 +86,7 @@ func (s *Service) Snapshot() types.Snapshot {
 		snapshot.Images = images
 	}
 
-	volumes, err := s.volumes()
+	volumes, err := s.volumeService.List()
 	if err != "" {
 		snapshot.Errors.Volumes = err
 	} else {

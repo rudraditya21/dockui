@@ -14,7 +14,12 @@ type NetworkActionMsg struct {
 	Details *types.NetworkDetails
 }
 
-func RunNetworkAction(service *Service, network, target string, action NetworkAction) tea.Cmd {
+type ServiceAPI interface {
+	RunNetworkAction(string, string, NetworkAction) (string, string)
+	RunNetworkInspect(string) (types.NetworkDetails, string)
+}
+
+func RunNetworkAction(service ServiceAPI, network, target string, action NetworkAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunNetworkAction(network, target, action)
 
@@ -28,7 +33,7 @@ func RunNetworkAction(service *Service, network, target string, action NetworkAc
 	}
 }
 
-func RunNetworkInspect(service *Service, network string) tea.Cmd {
+func RunNetworkInspect(service ServiceAPI, network string) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunNetworkInspect(network)
 

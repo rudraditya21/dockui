@@ -14,7 +14,13 @@ type ComposeActionMsg struct {
 	Details *types.ComposeDetails
 }
 
-func RunComposeAction(service *Service, project types.Project, action ComposeAction) tea.Cmd {
+type ServiceAPI interface {
+	RunComposeAction(types.Project, ComposeAction) (string, string)
+	RunComposeLogs(types.Project, types.ComposeLogsOptions) (string, string)
+	RunComposeInspect(types.Project) (types.ComposeDetails, string)
+}
+
+func RunComposeAction(service ServiceAPI, project types.Project, action ComposeAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunComposeAction(project, action)
 
@@ -27,7 +33,7 @@ func RunComposeAction(service *Service, project types.Project, action ComposeAct
 	}
 }
 
-func RunComposeLogs(service *Service, project types.Project, options types.ComposeLogsOptions) tea.Cmd {
+func RunComposeLogs(service ServiceAPI, project types.Project, options types.ComposeLogsOptions) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunComposeLogs(project, options)
 
@@ -41,7 +47,7 @@ func RunComposeLogs(service *Service, project types.Project, options types.Compo
 	}
 }
 
-func RunComposeInspect(service *Service, project types.Project) tea.Cmd {
+func RunComposeInspect(service ServiceAPI, project types.Project) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunComposeInspect(project)
 
