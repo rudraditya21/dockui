@@ -6,6 +6,7 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/docker"
 	networkpage "github.com/rudraditya21/dockui/internal/pages/network"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type CleanupItem struct {
@@ -15,7 +16,7 @@ type CleanupItem struct {
 	Impact      string
 }
 
-func CleanupItems(snapshot docker.Snapshot) []CleanupItem {
+func CleanupItems(snapshot types.Snapshot) []CleanupItem {
 	return []CleanupItem{
 		{
 			Action:      docker.PruneStoppedContainersAction,
@@ -45,7 +46,7 @@ func CleanupItems(snapshot docker.Snapshot) []CleanupItem {
 }
 
 func CleanupTitle(action docker.CleanupAction) string {
-	for _, item := range CleanupItems(docker.Snapshot{}) {
+	for _, item := range CleanupItems(types.Snapshot{}) {
 		if item.Action == action {
 			return item.Title
 		}
@@ -54,7 +55,7 @@ func CleanupTitle(action docker.CleanupAction) string {
 	return "Cleanup"
 }
 
-func findCleanupItem(snapshot docker.Snapshot, action docker.CleanupAction) (CleanupItem, bool) {
+func findCleanupItem(snapshot types.Snapshot, action docker.CleanupAction) (CleanupItem, bool) {
 	for _, item := range CleanupItems(snapshot) {
 		if item.Action == action {
 			return item, true
@@ -64,7 +65,7 @@ func findCleanupItem(snapshot docker.Snapshot, action docker.CleanupAction) (Cle
 	return CleanupItem{}, false
 }
 
-func volumeCleanupImpact(snapshot docker.Snapshot) string {
+func volumeCleanupImpact(snapshot types.Snapshot) string {
 	reclaimable := diskUsageReclaimable(snapshot.System.DiskUsage, "local volumes")
 	if reclaimable != "" {
 		return reclaimable
@@ -73,7 +74,7 @@ func volumeCleanupImpact(snapshot docker.Snapshot) string {
 	return fmt.Sprintf("%d known volumes", len(snapshot.Volumes))
 }
 
-func networkCleanupImpact(snapshot docker.Snapshot) string {
+func networkCleanupImpact(snapshot types.Snapshot) string {
 	userNetworks := 0
 	for _, network := range snapshot.Networks {
 		if !networkpage.IsSystemNetwork(network) {
@@ -84,7 +85,7 @@ func networkCleanupImpact(snapshot docker.Snapshot) string {
 	return fmt.Sprintf("%d user networks | system networks protected", userNetworks)
 }
 
-func buildCacheImpact(snapshot docker.Snapshot) string {
+func buildCacheImpact(snapshot types.Snapshot) string {
 	reclaimable := diskUsageReclaimable(snapshot.System.DiskUsage, "build cache")
 	if reclaimable != "" {
 		return reclaimable
@@ -93,7 +94,7 @@ func buildCacheImpact(snapshot docker.Snapshot) string {
 	return "reclaims dangling builder cache"
 }
 
-func diskUsageReclaimable(rows []docker.DiskUsage, kind string) string {
+func diskUsageReclaimable(rows []types.DiskUsage, kind string) string {
 	kind = strings.ToLower(strings.TrimSpace(kind))
 	for _, row := range rows {
 		if strings.Contains(strings.ToLower(row.Type), kind) {

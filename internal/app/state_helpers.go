@@ -4,8 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/compose"
+	"github.com/rudraditya21/dockui/internal/docker/container"
+	"github.com/rudraditya21/dockui/internal/docker/image"
+	"github.com/rudraditya21/dockui/internal/docker/network"
+	"github.com/rudraditya21/dockui/internal/docker/volume"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func selectedContainerName(m Model) string {
@@ -73,7 +78,7 @@ func (m *Model) clearContainerDetails() {
 	m.Pages.Containers.DetailsOpen = false
 	m.Pages.Containers.DetailsContainer = ""
 	m.Pages.Containers.DetailsScroll = 0
-	m.Pages.Containers.Details = docker.ContainerDetails{}
+	m.Pages.Containers.Details = types.ContainerDetails{}
 }
 
 func (m *Model) clearContainerExec() {
@@ -107,7 +112,7 @@ func (m *Model) clearImageInspect() {
 	m.Pages.Images.InspectScroll = 0
 	m.Pages.Images.InspectSection = 0
 	m.Pages.Images.InspectCollapsed = nil
-	m.Pages.Images.Inspect = docker.ImageDetails{}
+	m.Pages.Images.Inspect = types.ImageDetails{}
 }
 
 func (m *Model) clearImageHistory() {
@@ -129,7 +134,7 @@ func (m *Model) clearVolumeInspect() {
 	m.Pages.Volumes.InspectScroll = 0
 	m.Pages.Volumes.InspectSection = 0
 	m.Pages.Volumes.InspectCollapsed = nil
-	m.Pages.Volumes.Details = docker.VolumeDetails{}
+	m.Pages.Volumes.Details = types.VolumeDetails{}
 }
 
 func (m *Model) clearNetworkInspect() {
@@ -138,7 +143,7 @@ func (m *Model) clearNetworkInspect() {
 	m.Pages.Networks.InspectScroll = 0
 	m.Pages.Networks.InspectSection = 0
 	m.Pages.Networks.InspectCollapsed = nil
-	m.Pages.Networks.Details = docker.NetworkDetails{}
+	m.Pages.Networks.Details = types.NetworkDetails{}
 }
 
 func (m *Model) clearNetworkFeedback() {
@@ -161,7 +166,7 @@ func (m *Model) clearComposeDetails() {
 	m.Pages.Compose.DetailsScroll = 0
 	m.Pages.Compose.DetailsSection = 0
 	m.Pages.Compose.DetailsCollapsed = nil
-	m.Pages.Compose.Details = docker.ComposeDetails{}
+	m.Pages.Compose.Details = types.ComposeDetails{}
 }
 
 func (m *Model) clearComposeFeedback() {
@@ -206,12 +211,12 @@ func (m *Model) setComposeActionError(message string) {
 	m.Pages.Compose.LastAction = ""
 }
 
-func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
+func (m *Model) applyContainerActionSuccess(msg container.ContainerActionMsg) {
 	m.Pages.Containers.LastError = ""
 	m.Pages.Containers.PendingBulkRemove = false
 
 	switch msg.Action {
-	case docker.InspectContainerAction:
+	case container.InspectContainerAction:
 		m.clearContainerExec()
 		m.clearContainerLogs()
 		m.Pages.Containers.DetailsOpen = true
@@ -221,7 +226,7 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 			m.Pages.Containers.Details = *msg.Details
 		}
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded details for %s", msg.Container)
-	case docker.LogsContainerAction:
+	case container.LogsContainerAction:
 		m.clearContainerExec()
 		m.clearContainerDetails()
 		m.Pages.Containers.LogsOpen = true
@@ -232,7 +237,7 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 		}
 		m.Pages.Containers.LogTimestamps = msg.Logs.Timestamps
 		m.Pages.Containers.LastAction = fmt.Sprintf("loaded logs for %s", msg.Container)
-	case docker.ExecContainerAction:
+	case container.ExecContainerAction:
 		m.clearContainerDetails()
 		m.clearContainerLogs()
 		m.Pages.Containers.ExecOpen = true
@@ -252,14 +257,14 @@ func (m *Model) applyContainerActionSuccess(msg docker.ContainerActionMsg) {
 	}
 }
 
-func (m *Model) applyImageActionSuccess(msg docker.ImageActionMsg) {
+func (m *Model) applyImageActionSuccess(msg image.ImageActionMsg) {
 	m.Pages.Images.LastError = ""
 	m.Pages.Images.PendingBulkRemove = false
 	m.Pages.Images.PendingPrune = false
 	m.Pages.Images.PendingPruneUnused = false
 
 	switch msg.Action {
-	case docker.InspectImageAction:
+	case image.InspectImageAction:
 		m.clearImageHistory()
 		m.Pages.Images.InspectOpen = true
 		m.Pages.Images.InspectScroll = 0
@@ -268,11 +273,11 @@ func (m *Model) applyImageActionSuccess(msg docker.ImageActionMsg) {
 		}
 		m.Pages.Images.LastAction = actionSummary(msg.Output, fmt.Sprintf("inspect %s", msg.Image))
 		return
-	case docker.HistoryImageAction:
+	case image.HistoryImageAction:
 		m.clearImageInspect()
 		m.Pages.Images.HistoryOpen = true
 		m.Pages.Images.HistoryScroll = 0
-		m.Pages.Images.History = append([]docker.ImageHistoryEntry(nil), msg.History...)
+		m.Pages.Images.History = append([]types.ImageHistoryEntry(nil), msg.History...)
 		m.Pages.Images.LastAction = actionSummary(msg.Output, fmt.Sprintf("history %s", msg.Image))
 		return
 	}
@@ -280,7 +285,7 @@ func (m *Model) applyImageActionSuccess(msg docker.ImageActionMsg) {
 	m.clearImageInspect()
 	m.clearImageHistory()
 
-	if len(msg.Targets) > 0 || msg.Action == docker.PruneImageAction || msg.Action == docker.PruneUnusedImageAction {
+	if len(msg.Targets) > 0 || msg.Action == image.PruneImageAction || msg.Action == image.PruneUnusedImageAction {
 		m.Pages.Images.Marked = nil
 	}
 
@@ -291,11 +296,11 @@ func (m *Model) applyImageActionSuccess(msg docker.ImageActionMsg) {
 	m.Pages.Images.LastAction = actionSummary(msg.Output, fallback)
 }
 
-func (m *Model) applyVolumeActionSuccess(msg docker.VolumeActionMsg) {
+func (m *Model) applyVolumeActionSuccess(msg volume.VolumeActionMsg) {
 	m.Pages.Volumes.LastError = ""
 	m.Pages.Volumes.PendingBulkRemove = false
 
-	if msg.Action == docker.InspectVolumeAction {
+	if msg.Action == volume.InspectVolumeAction {
 		m.Pages.Volumes.InspectOpen = true
 		m.Pages.Volumes.InspectVolume = msg.Volume
 		m.Pages.Volumes.InspectScroll = 0
@@ -314,10 +319,10 @@ func (m *Model) applyVolumeActionSuccess(msg docker.VolumeActionMsg) {
 	m.Pages.Volumes.LastAction = actionSummary(msg.Output, string(msg.Action)+" "+msg.Volume)
 }
 
-func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
+func (m *Model) applyNetworkActionSuccess(msg network.NetworkActionMsg) {
 	m.Pages.Networks.LastError = ""
 
-	if msg.Action == docker.InspectNetworkAction {
+	if msg.Action == network.InspectNetworkAction {
 		m.Pages.Networks.InspectOpen = true
 		m.Pages.Networks.InspectNetwork = msg.Network
 		m.Pages.Networks.InspectScroll = 0
@@ -336,10 +341,10 @@ func (m *Model) applyNetworkActionSuccess(msg docker.NetworkActionMsg) {
 	m.Pages.Networks.LastAction = actionSummary(msg.Output, fallback)
 }
 
-func (m *Model) applyComposeActionSuccess(msg docker.ComposeActionMsg) {
+func (m *Model) applyComposeActionSuccess(msg compose.ComposeActionMsg) {
 	m.Pages.Compose.LastError = ""
 
-	if msg.Action == docker.InspectComposeAction {
+	if msg.Action == compose.InspectComposeAction {
 		m.clearComposeLogs()
 		m.Pages.Compose.DetailsOpen = true
 		m.Pages.Compose.DetailsProject = msg.Project.Name
@@ -351,7 +356,7 @@ func (m *Model) applyComposeActionSuccess(msg docker.ComposeActionMsg) {
 		return
 	}
 
-	if msg.Action == docker.LogsComposeAction {
+	if msg.Action == compose.LogsComposeAction {
 		m.clearComposeDetails()
 		m.Pages.Compose.LogsOpen = true
 		m.Pages.Compose.LogsProject = msg.Project.Name
@@ -375,12 +380,12 @@ func actionSummary(output, fallback string) string {
 	return fallback
 }
 
-func (m *Model) applyLiveContainerStats(stats []docker.ContainerLiveStats) {
+func (m *Model) applyLiveContainerStats(stats []types.ContainerLiveStats) {
 	if len(m.Snapshot.Containers) == 0 {
 		return
 	}
 
-	statsByID := make(map[string]docker.ContainerLiveStats, len(stats))
+	statsByID := make(map[string]types.ContainerLiveStats, len(stats))
 	for _, stat := range stats {
 		statsByID[stat.ID] = stat
 	}

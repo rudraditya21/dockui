@@ -1,4 +1,4 @@
-package docker
+package compose
 
 import (
 	"encoding/json"
@@ -6,9 +6,23 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunComposeAction(project Project, action ComposeAction) (string, string) {
+type ComposeAction string
+
+const (
+	UpComposeAction      ComposeAction = "up"
+	DownComposeAction    ComposeAction = "down"
+	RestartComposeAction ComposeAction = "restart"
+	LogsComposeAction    ComposeAction = "logs"
+	PullComposeAction    ComposeAction = "pull"
+	InspectComposeAction ComposeAction = "inspect"
+)
+
+func (s *Service) RunComposeAction(project types.Project, action ComposeAction) (string, string) {
 	switch action {
 	case UpComposeAction:
 		return runComposeMutation(project, "up", "-d")
@@ -19,7 +33,7 @@ func (s *Service) RunComposeAction(project Project, action ComposeAction) (strin
 	case PullComposeAction:
 		return runComposeMutation(project, "pull")
 	case LogsComposeAction:
-		return s.RunComposeLogs(project, ComposeLogsOptions{Tail: 200})
+		return s.RunComposeLogs(project, types.ComposeLogsOptions{Tail: 200})
 	case InspectComposeAction:
 		details, err := s.RunComposeInspect(project)
 		if err != "" {
@@ -31,37 +45,37 @@ func (s *Service) RunComposeAction(project Project, action ComposeAction) (strin
 	}
 }
 
-func (s *Service) RunComposeLogs(project Project, options ComposeLogsOptions) (string, string) {
-	args := []string{"logs", "--tail", fmt.Sprintf("%d", normalizeTail(options.Tail)), "--no-color"}
+func (s *Service) RunComposeLogs(project types.Project, options types.ComposeLogsOptions) (string, string) {
+	args := []string{"logs", "--tail", fmt.Sprintf("%d", dockershared.NormalizeTail(options.Tail)), "--no-color"}
 
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
-		return "", formatCommandError("docker compose logs", stderr, err)
+		return "", dockershared.FormatCommandError("docker compose logs", stderr, err)
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
 }
 
-func (s *Service) RunComposeInspect(project Project) (ComposeDetails, string) {
+func (s *Service) RunComposeInspect(project types.Project) (types.ComposeDetails, string) {
 	stdout, stderr, err := runComposeProject(project, "ps", "--all", "--format", "json")
 	if err != nil {
-		return ComposeDetails{}, formatCommandError("docker compose ps", stderr, err)
+		return types.ComposeDetails{}, dockershared.FormatCommandError("docker compose ps", stderr, err)
 	}
 
 	rows, parseErr := composePSRows(stdout)
 	if parseErr != "" {
-		return ComposeDetails{}, fmt.Sprintf("parse docker compose ps output: %s", parseErr)
+		return types.ComposeDetails{}, fmt.Sprintf("parse docker compose ps output: %s", parseErr)
 	}
 
-	details := ComposeDetails{
+	details := types.ComposeDetails{
 		Name:        project.Name,
 		Status:      project.Status,
 		ConfigFiles: composeConfigFiles(project.ConfigFiles),
-		Services:    make([]ComposeService, 0, len(rows)),
+		Services:    make([]types.ComposeService, 0, len(rows)),
 	}
 
 	for _, row := range rows {
-		service := ComposeService{
+		service := types.ComposeService{
 			Name:      strings.TrimSpace(row.Service),
 			Container: strings.TrimSpace(row.Name),
 			State:     strings.TrimSpace(row.State),
@@ -87,10 +101,10 @@ func (s *Service) RunComposeInspect(project Project) (ComposeDetails, string) {
 	return details, ""
 }
 
-func runComposeMutation(project Project, args ...string) (string, string) {
+func runComposeMutation(project types.Project, args ...string) (string, string) {
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
-		return "", formatCommandError("docker compose "+strings.Join(args, " "), stderr, err)
+		return "", dockershared.FormatCommandError("docker compose "+strings.Join(args, " "), stderr, err)
 	}
 
 	output := strings.TrimSpace(stdout)
@@ -101,15 +115,15 @@ func runComposeMutation(project Project, args ...string) (string, string) {
 	return output, ""
 }
 
-func runComposeProject(project Project, args ...string) (string, string, error) {
+func runComposeProject(project types.Project, args ...string) (string, string, error) {
 	composeArgs := []string{"compose"}
 	composeArgs = append(composeArgs, composeProjectFlags(project)...)
 	composeArgs = append(composeArgs, args...)
 
-	return runDockerWithDir(composeProjectDir(project.ConfigFiles), composeArgs...)
+	return dockershared.RunDockerWithDir(composeProjectDir(project.ConfigFiles), composeArgs...)
 }
 
-func composeProjectFlags(project Project) []string {
+func composeProjectFlags(project types.Project) []string {
 	flags := make([]string, 0, 8)
 
 	if name := strings.TrimSpace(project.Name); name != "" {
@@ -179,7 +193,7 @@ func composePSRows(stdout string) ([]composePSRow, string) {
 		return rows, ""
 	}
 
-	return decodeJSONLinesFromOutput[composePSRow](stdout)
+	return dockershared.DecodeJSONLinesFromOutput[composePSRow](stdout)
 }
 
 func formatComposePorts(publishers []struct {

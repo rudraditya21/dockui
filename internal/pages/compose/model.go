@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func FilteredProjects(projects []docker.Project, state State) []docker.Project {
-	filtered := make([]docker.Project, 0, len(projects))
+func FilteredProjects(projects []types.Project, state State) []types.Project {
+	filtered := make([]types.Project, 0, len(projects))
 	query := strings.ToLower(strings.TrimSpace(state.Search.Query))
 	statusFilter := strings.TrimSpace(state.StatusFilter)
 
@@ -58,7 +58,7 @@ func NextSortMode(current string) string {
 	return order[(index+1)%len(order)]
 }
 
-func NextStatusFilter(current string, projects []docker.Project) string {
+func NextStatusFilter(current string, projects []types.Project) string {
 	options := []string{""}
 	options = append(options, projectStatuses(projects)...)
 
@@ -70,7 +70,7 @@ func NextStatusFilter(current string, projects []docker.Project) string {
 	return options[(index+1)%len(options)]
 }
 
-func ProjectStatusGroup(project docker.Project) string {
+func ProjectStatusGroup(project types.Project) string {
 	status := strings.ToLower(strings.TrimSpace(project.Status))
 	switch {
 	case status == "":
@@ -96,7 +96,7 @@ func ProjectStatusGroup(project docker.Project) string {
 	}
 }
 
-func matchesProjectQuery(project docker.Project, query, projectStatus string) bool {
+func matchesProjectQuery(project types.Project, query, projectStatus string) bool {
 	values := []string{
 		project.Name,
 		project.Status,
@@ -113,7 +113,7 @@ func matchesProjectQuery(project docker.Project, query, projectStatus string) bo
 	return false
 }
 
-func projectStatuses(projects []docker.Project) []string {
+func projectStatuses(projects []types.Project) []string {
 	set := make(map[string]struct{})
 	for _, project := range projects {
 		set[ProjectStatusGroup(project)] = struct{}{}
@@ -127,7 +127,7 @@ func projectStatuses(projects []docker.Project) []string {
 	return statuses
 }
 
-func sortProjects(projects []docker.Project, mode string) {
+func sortProjects(projects []types.Project, mode string) {
 	sort.SliceStable(projects, func(i, j int) bool {
 		left := projects[i]
 		right := projects[j]

@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderDetails(width, height int, selected docker.Project, state State) string {
+func RenderDetails(width, height int, selected types.Project, state State) string {
 	sections := DetailsSections(state.Details)
 	lines := components.FlattenDetailSections(sections, state.DetailsSection, state.DetailsCollapsed)
 	start, end := components.DetailWindow(len(lines), state.DetailsScroll, components.MaxInt(6, height-8))
@@ -16,7 +16,7 @@ func RenderDetails(width, height int, selected docker.Project, state State) stri
 	return components.RenderDetailLines("Compose Details", meta, width, height, state.DetailsScroll, lines)
 }
 
-func composeDetailsMeta(selected docker.Project, details docker.ComposeDetails, sections []components.DetailSection, section, start, end, total int) string {
+func composeDetailsMeta(selected types.Project, details types.ComposeDetails, sections []components.DetailSection, section, start, end, total int) string {
 	rangeText := "no details"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
@@ -33,7 +33,7 @@ func composeDetailsMeta(selected docker.Project, details docker.ComposeDetails, 
 	)
 }
 
-func DetailsSections(details docker.ComposeDetails) []components.DetailSection {
+func DetailsSections(details types.ComposeDetails) []components.DetailSection {
 	return []components.DetailSection{
 		{
 			Key:   "overview",
@@ -55,7 +55,7 @@ func DetailsSections(details docker.ComposeDetails) []components.DetailSection {
 	}
 }
 
-func composeServiceLines(services []docker.ComposeService) []string {
+func composeServiceLines(services []types.ComposeService) []string {
 	serviceWidth := 18
 	containerWidth := 20
 	stateWidth := 10

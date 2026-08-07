@@ -1,16 +1,19 @@
-package docker
+package network
 
 import (
 	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
+
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
-	stdout, stderr, err := runDocker("network", "inspect", network)
+func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, string) {
+	stdout, stderr, err := dockershared.RunDocker("network", "inspect", network)
 	if err != nil {
-		return NetworkDetails{}, formatCommandError("docker network inspect", stderr, err)
+		return types.NetworkDetails{}, dockershared.FormatCommandError("docker network inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -43,25 +46,25 @@ func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return NetworkDetails{}, fmt.Sprintf("parse docker network inspect output: %v", parseErr)
+		return types.NetworkDetails{}, fmt.Sprintf("parse docker network inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return NetworkDetails{}, "network inspect returned no data"
+		return types.NetworkDetails{}, "network inspect returned no data"
 	}
 
 	inspection := inspections[0]
-	details := NetworkDetails{
-		ID:         shortContainerID(inspection.ID),
+	details := types.NetworkDetails{
+		ID:         dockershared.ShortContainerID(inspection.ID),
 		Name:       inspection.Name,
-		Driver:     fallbackSystemField(inspection.Driver),
-		Scope:      fallbackSystemField(inspection.Scope),
-		CreatedAt:  formatCreatedAt(inspection.Created),
+		Driver:     dockershared.FallbackSystemField(inspection.Driver),
+		Scope:      dockershared.FallbackSystemField(inspection.Scope),
+		CreatedAt:  dockershared.FormatCreatedAt(inspection.Created),
 		Internal:   inspection.Internal,
 		Attachable: inspection.Attachable,
 		Ingress:    inspection.Ingress,
 		EnableIPv6: inspection.EnableIPv6,
-		Labels:     sortedLabelPairs(inspection.Labels),
-		Options:    sortedLabelPairs(inspection.Options),
+		Labels:     dockershared.SortedLabelPairs(inspection.Labels),
+		Options:    dockershared.SortedLabelPairs(inspection.Options),
 	}
 
 	for _, cfg := range inspection.IPAM.Config {
@@ -115,12 +118,4 @@ func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
 	details.Peers = peerLines
 
 	return details, ""
-}
-
-func trimCIDR(value string) string {
-	value = strings.TrimSpace(value)
-	if idx := strings.Index(value, "/"); idx >= 0 {
-		return value[:idx]
-	}
-	return value
 }

@@ -4,16 +4,35 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	composepkg "github.com/rudraditya21/dockui/internal/docker/compose"
+	containerpkg "github.com/rudraditya21/dockui/internal/docker/container"
+	imagepkg "github.com/rudraditya21/dockui/internal/docker/image"
+	networkpkg "github.com/rudraditya21/dockui/internal/docker/network"
+	volumepkg "github.com/rudraditya21/dockui/internal/docker/volume"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-type Service struct{}
-
-func NewService() *Service {
-	return &Service{}
+type Service struct {
+	containerService *containerpkg.Service
+	imageService     *imagepkg.Service
+	networkService   *networkpkg.Service
+	volumeService    *volumepkg.Service
+	composeService   *composepkg.Service
 }
 
-func (s *Service) Snapshot() Snapshot {
-	snapshot := Snapshot{}
+func NewService() *Service {
+	return &Service{
+		containerService: containerpkg.NewService(),
+		imageService:     imagepkg.NewService(),
+		networkService:   networkpkg.NewService(),
+		volumeService:    volumepkg.NewService(),
+		composeService:   composepkg.NewService(),
+	}
+}
+
+func (s *Service) Snapshot() types.Snapshot {
+	snapshot := types.Snapshot{}
 
 	snapshot.System.Buildx, snapshot.System.Compose = s.featureStatuses()
 
@@ -54,7 +73,7 @@ func (s *Service) Snapshot() Snapshot {
 		snapshot.System.DiskUsage = diskUsage
 	}
 
-	containers, err := s.containers()
+	containers, err := s.containerService.List()
 	snapshot.Containers = containers
 	if err != "" {
 		snapshot.Errors.Containers = err
@@ -67,7 +86,7 @@ func (s *Service) Snapshot() Snapshot {
 		snapshot.Images = images
 	}
 
-	volumes, err := s.volumes()
+	volumes, err := s.volumeService.List()
 	if err != "" {
 		snapshot.Errors.Volumes = err
 	} else {
@@ -91,10 +110,10 @@ func (s *Service) Snapshot() Snapshot {
 	return snapshot
 }
 
-func (s *Service) info() (Info, string) {
-	stdout, stderr, err := runDocker("version", "--format", "{{json .}}")
+func (s *Service) info() (types.Info, string) {
+	stdout, stderr, err := RunDocker("version", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return Info{}, formatCommandError("docker version", stderr, err)
+		return types.Info{}, FormatCommandError("docker version", stderr, err)
 	}
 
 	var result struct {
@@ -108,10 +127,10 @@ func (s *Service) info() (Info, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &result); parseErr != nil {
-		return Info{}, fmt.Sprintf("parse docker version output: %v", parseErr)
+		return types.Info{}, fmt.Sprintf("parse docker version output: %v", parseErr)
 	}
 
-	info := Info{
+	info := types.Info{
 		Context:       result.Client.Context,
 		ClientVersion: result.Client.Version,
 	}
@@ -123,13 +142,13 @@ func (s *Service) info() (Info, string) {
 	}
 
 	if err != nil {
-		return info, formatCommandError("docker daemon unavailable", stderr, err)
+		return info, FormatCommandError("docker daemon unavailable", stderr, err)
 	}
 
 	return info, "docker daemon unavailable"
 }
 
-func (s *Service) images() ([]Image, string) {
+func (s *Service) images() ([]types.Image, string) {
 	type imageRow struct {
 		ID         string `json:"ID"`
 		Repository string `json:"Repository"`
@@ -137,14 +156,14 @@ func (s *Service) images() ([]Image, string) {
 		Size       string `json:"Size"`
 	}
 
-	rows, err := decodeJSONLines[imageRow]("image", "ls", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[imageRow]("image", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
 
-	images := make([]Image, 0, len(rows))
+	images := make([]types.Image, 0, len(rows))
 	for _, row := range rows {
-		images = append(images, Image{
+		images = append(images, types.Image{
 			ID:         row.ID,
 			Repository: row.Repository,
 			Tag:        row.Tag,
@@ -155,7 +174,7 @@ func (s *Service) images() ([]Image, string) {
 	return images, ""
 }
 
-func (s *Service) networks() ([]Network, string) {
+func (s *Service) networks() ([]types.Network, string) {
 	type networkRow struct {
 		ID     string `json:"ID"`
 		Name   string `json:"Name"`
@@ -163,14 +182,14 @@ func (s *Service) networks() ([]Network, string) {
 		Scope  string `json:"Scope"`
 	}
 
-	rows, err := decodeJSONLines[networkRow]("network", "ls", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[networkRow]("network", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
 
-	networks := make([]Network, 0, len(rows))
+	networks := make([]types.Network, 0, len(rows))
 	for _, row := range rows {
-		networks = append(networks, Network{
+		networks = append(networks, types.Network{
 			ID:     row.ID,
 			Name:   row.Name,
 			Driver: row.Driver,
@@ -181,18 +200,18 @@ func (s *Service) networks() ([]Network, string) {
 	return networks, ""
 }
 
-func (s *Service) projects() ([]Project, string) {
-	stdout, stderr, err := runDocker("compose", "ls", "--format", "json")
+func (s *Service) projects() ([]types.Project, string) {
+	stdout, stderr, err := RunDocker("compose", "ls", "--format", "json")
 	if err != nil {
-		return nil, formatCommandError("docker compose ls", stderr, err)
+		return nil, FormatCommandError("docker compose ls", stderr, err)
 	}
 
-	var projects []Project
+	var projects []types.Project
 	if parseErr := json.Unmarshal([]byte(stdout), &projects); parseErr == nil {
 		return projects, ""
 	}
 
-	rows, parseErr := decodeJSONLinesFromOutput[Project](stdout)
+	rows, parseErr := decodeJSONLinesFromOutput[types.Project](stdout)
 	if parseErr != "" {
 		return nil, fmt.Sprintf("parse docker compose ls output: %s", parseErr)
 	}

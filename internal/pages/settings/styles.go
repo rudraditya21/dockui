@@ -7,7 +7,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func renderWarnings(warnings []string, width int) string {
@@ -45,7 +46,7 @@ func engineStatusLabel(connected bool) string {
 		Render(" DISCONNECTED ")
 }
 
-func featureStatusLabel(feature docker.FeatureStatus) string {
+func featureStatusLabel(feature types.FeatureStatus) string {
 	if feature.Available {
 		version := components.FallbackText(feature.Version, "available")
 		return lipgloss.NewStyle().
@@ -91,22 +92,7 @@ func systemMemoryValue(value int64) string {
 		return "-"
 	}
 
-	return humanBytes(value)
-}
-
-func humanBytes(size int64) string {
-	const unit = 1024
-	if size < unit {
-		return fmt.Sprintf("%dB", size)
-	}
-
-	div, exp := int64(unit), 0
-	for n := size / unit; n >= unit; n /= unit {
-		div *= unit
-		exp++
-	}
-
-	return fmt.Sprintf("%.1f%ciB", float64(size)/float64(div), "KMGTPE"[exp])
+	return utils.HumanBytes(value)
 }
 
 func singleLine(value string) string {

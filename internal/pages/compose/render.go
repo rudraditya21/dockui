@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, state State, projectError string) string {
+func Render(width, height int, snapshot types.Snapshot, state State, projectError string) string {
 	projects := FilteredProjects(snapshot.Projects, state)
 	innerWidth := components.MaxInt(24, width-4)
 
@@ -137,14 +137,14 @@ func Render(width, height int, snapshot docker.Snapshot, state State, projectErr
 	return renderWithComposeError(b.String(), innerWidth, height, state.LastError, projectError)
 }
 
-func findProjectByName(projects []docker.Project, name string) (docker.Project, bool) {
+func findProjectByName(projects []types.Project, name string) (types.Project, bool) {
 	for _, project := range projects {
 		if project.Name == name {
 			return project, true
 		}
 	}
 
-	return docker.Project{}, false
+	return types.Project{}, false
 }
 
 func renderWithComposeError(top string, innerWidth, height int, actionError, pageError string) string {

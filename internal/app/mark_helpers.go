@@ -3,7 +3,7 @@ package app
 import (
 	"fmt"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func toggleMarked(marked map[string]bool, key string) map[string]bool {
@@ -86,7 +86,7 @@ func (m *Model) toggleContainerMark() {
 }
 
 func (m *Model) markedContainerNames() []string {
-	return orderedMarkedKeys(m.Snapshot.Containers, m.Pages.Containers.Marked, func(container docker.Container) string {
+	return orderedMarkedKeys(m.Snapshot.Containers, m.Pages.Containers.Marked, func(container types.Container) string {
 		return container.Name
 	})
 }
@@ -112,7 +112,7 @@ func (m *Model) toggleImageMark() {
 }
 
 func (m *Model) markedImageIDs() []string {
-	return orderedMarkedKeys(m.Snapshot.Images, m.Pages.Images.Marked, func(image docker.Image) string {
+	return orderedMarkedKeys(m.Snapshot.Images, m.Pages.Images.Marked, func(image types.Image) string {
 		return image.ID
 	})
 }
@@ -137,7 +137,7 @@ func (m *Model) toggleVolumeMark() {
 }
 
 func (m *Model) markedVolumeNames() []string {
-	return orderedMarkedKeys(m.Snapshot.Volumes, m.Pages.Volumes.Marked, func(volume docker.Volume) string {
+	return orderedMarkedKeys(m.Snapshot.Volumes, m.Pages.Volumes.Marked, func(volume types.Volume) string {
 		return volume.Name
 	})
 }

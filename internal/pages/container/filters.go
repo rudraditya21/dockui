@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 var statusPriority = []string{
@@ -19,11 +19,11 @@ var statusPriority = []string{
 	"unknown",
 }
 
-func FilteredContainers(containers []docker.Container, state State) []docker.Container {
+func FilteredContainers(containers []types.Container, state State) []types.Container {
 	query := strings.ToLower(strings.TrimSpace(state.Search.Query))
 	statusFilter := strings.ToLower(strings.TrimSpace(state.StatusFilter))
 
-	filtered := make([]docker.Container, 0, len(containers))
+	filtered := make([]types.Container, 0, len(containers))
 	for _, item := range containers {
 		if statusFilter != "" && StateLabel(item) != statusFilter {
 			continue
@@ -39,7 +39,7 @@ func FilteredContainers(containers []docker.Container, state State) []docker.Con
 	return filtered
 }
 
-func NextStatusFilter(current string, containers []docker.Container) string {
+func NextStatusFilter(current string, containers []types.Container) string {
 	options := availableStatusFilters(containers)
 	current = strings.ToLower(strings.TrimSpace(current))
 	for i, value := range options {
@@ -68,7 +68,7 @@ func FilterSummary(state State) string {
 	return "Filters: " + strings.Join(parts, " | ")
 }
 
-func matchesQuery(container docker.Container, query string) bool {
+func matchesQuery(container types.Container, query string) bool {
 	fields := []string{
 		container.Name,
 		container.Image,
@@ -88,7 +88,7 @@ func matchesQuery(container docker.Container, query string) bool {
 	return false
 }
 
-func availableStatusFilters(containers []docker.Container) []string {
+func availableStatusFilters(containers []types.Container) []string {
 	seen := make(map[string]struct{}, len(containers))
 	available := []string{""}
 

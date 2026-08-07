@@ -3,16 +3,16 @@ package pages
 import (
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
 	composepage "github.com/rudraditya21/dockui/internal/pages/compose"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 	imagepage "github.com/rudraditya21/dockui/internal/pages/image"
 	networkpage "github.com/rudraditya21/dockui/internal/pages/network"
 	settingspage "github.com/rudraditya21/dockui/internal/pages/settings"
 	volumepage "github.com/rudraditya21/dockui/internal/pages/volume"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-type pageRenderer func(width, height int, snapshot docker.Snapshot, state State) string
+type pageRenderer func(width, height int, snapshot types.Snapshot, state State) string
 
 var registry = map[ID]pageRenderer{
 	ContainersPage: renderContainersPage,
@@ -23,7 +23,7 @@ var registry = map[ID]pageRenderer{
 	SettingsPage:   renderSettingsPage,
 }
 
-func Render(id ID, width, height int, snapshot docker.Snapshot, state State) string {
+func Render(id ID, width, height int, snapshot types.Snapshot, state State) string {
 	if render, ok := registry[id]; ok {
 		return render(width, height, snapshot, state)
 	}
@@ -31,7 +31,7 @@ func Render(id ID, width, height int, snapshot docker.Snapshot, state State) str
 	return "Unknown page"
 }
 
-func renderContainersPage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderContainersPage(width, height int, snapshot types.Snapshot, state State) string {
 	containerError := firstError(snapshot.Errors.Containers, snapshot.Errors.General)
 	if view, handled := collectionPageState("Containers", "Containers", width, state, snapshot, len(snapshot.Containers), containerError); handled {
 		return view
@@ -40,7 +40,7 @@ func renderContainersPage(width, height int, snapshot docker.Snapshot, state Sta
 	return containerpage.Render(width, height, snapshot, state.Containers)
 }
 
-func renderImagesPage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderImagesPage(width, height int, snapshot types.Snapshot, state State) string {
 	imageError := firstError(snapshot.Errors.Images, snapshot.Errors.General)
 	if view, handled := collectionPageState("Images", "Images", width, state, snapshot, len(snapshot.Images), imageError); handled {
 		return view
@@ -49,7 +49,7 @@ func renderImagesPage(width, height int, snapshot docker.Snapshot, state State) 
 	return imagepage.Render(width, height, snapshot, state.Images)
 }
 
-func renderVolumesPage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderVolumesPage(width, height int, snapshot types.Snapshot, state State) string {
 	volumeError := firstError(snapshot.Errors.Volumes, snapshot.Errors.General)
 	if view, handled := collectionPageState("Volumes", "Volumes", width, state, snapshot, len(snapshot.Volumes), volumeError); handled {
 		return view
@@ -58,7 +58,7 @@ func renderVolumesPage(width, height int, snapshot docker.Snapshot, state State)
 	return volumepage.Render(width, height, snapshot, state.Volumes, volumeError)
 }
 
-func renderNetworksPage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderNetworksPage(width, height int, snapshot types.Snapshot, state State) string {
 	networkError := firstError(snapshot.Errors.Networks, snapshot.Errors.General)
 	if !state.System.DockerLoaded {
 		return renderStatePage(
@@ -90,7 +90,7 @@ func renderNetworksPage(width, height int, snapshot docker.Snapshot, state State
 	return networkpage.Render(width, height, snapshot, state.Networks, networkError)
 }
 
-func renderComposePage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderComposePage(width, height int, snapshot types.Snapshot, state State) string {
 	projectError := firstError(snapshot.Errors.Projects, snapshot.Errors.General)
 	if view, handled := collectionPageState("Docker Compose", "Compose Projects", width, state, snapshot, len(snapshot.Projects), projectError); handled {
 		return view
@@ -99,7 +99,7 @@ func renderComposePage(width, height int, snapshot docker.Snapshot, state State)
 	return composepage.Render(width, height, snapshot, state.Compose, projectError)
 }
 
-func renderSettingsPage(width, height int, snapshot docker.Snapshot, state State) string {
+func renderSettingsPage(width, height int, snapshot types.Snapshot, state State) string {
 	if !state.System.DockerLoaded {
 		return renderStatePage(
 			"System",

@@ -7,6 +7,7 @@ import (
 	"github.com/rudraditya21/dockui/internal/metrics"
 	"github.com/rudraditya21/dockui/internal/navigation"
 	"github.com/rudraditya21/dockui/internal/pages"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type Model struct {
@@ -16,7 +17,7 @@ type Model struct {
 	Navigation navigation.Navigation
 
 	Docker   *docker.Service
-	Snapshot docker.Snapshot
+	Snapshot types.Snapshot
 	Pages    pages.State
 	Refresh  RefreshState
 

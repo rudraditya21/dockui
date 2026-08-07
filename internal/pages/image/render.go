@@ -5,10 +5,11 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/image"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, state State) string {
+func Render(width, height int, snapshot types.Snapshot, state State) string {
 	images := FilteredImages(snapshot.Images, state)
 	innerWidth := components.MaxInt(24, width-4)
 	markedCount := len(state.Marked)
@@ -136,7 +137,7 @@ func shortID(value string) string {
 	return value[:12]
 }
 
-func imageLabel(image docker.Image) string {
+func imageLabel(image types.Image) string {
 	repository := strings.TrimSpace(image.Repository)
 	tag := strings.TrimSpace(image.Tag)
 	switch {
@@ -182,7 +183,7 @@ func rowMarker(selected, marked bool) string {
 
 func promptLabel(prompt PromptState) string {
 	switch prompt.Action {
-	case docker.TagImageAction:
+	case image.TagImageAction:
 		return "Tag image as:"
 	default:
 		return "Input:"

@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderInspect(width, height int, selected docker.Volume, state State) string {
+func RenderInspect(width, height int, selected types.Volume, state State) string {
 	sections := InspectSections(state.Details)
 	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
 	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
@@ -16,7 +16,7 @@ func RenderInspect(width, height int, selected docker.Volume, state State) strin
 	return components.RenderDetailLines("Volume Details", meta, width, height, state.InspectScroll, lines)
 }
 
-func volumeDetailsMeta(selected docker.Volume, sections []components.DetailSection, section, start, end, total int) string {
+func volumeDetailsMeta(selected types.Volume, sections []components.DetailSection, section, start, end, total int) string {
 	rangeText := "no details"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
@@ -31,7 +31,7 @@ func volumeDetailsMeta(selected docker.Volume, sections []components.DetailSecti
 	)
 }
 
-func InspectSections(details docker.VolumeDetails) []components.DetailSection {
+func InspectSections(details types.VolumeDetails) []components.DetailSection {
 	return []components.DetailSection{
 		{
 			Key:   "overview",

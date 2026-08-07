@@ -1,6 +1,9 @@
 package image
 
-import "github.com/rudraditya21/dockui/internal/docker"
+import (
+	"github.com/rudraditya21/dockui/internal/docker/image"
+	"github.com/rudraditya21/dockui/internal/types"
+)
 
 type State struct {
 	Selected           int
@@ -16,10 +19,10 @@ type State struct {
 	InspectScroll      int
 	InspectSection     int
 	InspectCollapsed   map[string]bool
-	Inspect            docker.ImageDetails
+	Inspect            types.ImageDetails
 	HistoryOpen        bool
 	HistoryScroll      int
-	History            []docker.ImageHistoryEntry
+	History            []types.ImageHistoryEntry
 	Prompt             PromptState
 	Search             SearchState
 }
@@ -31,6 +34,6 @@ type SearchState struct {
 
 type PromptState struct {
 	Active bool
-	Action docker.ImageAction
+	Action image.ImageAction
 	Value  string
 }

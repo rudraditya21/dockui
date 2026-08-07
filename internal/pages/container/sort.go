@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 var sortModes = []string{
@@ -45,7 +45,7 @@ func SortLabel(mode string) string {
 	}
 }
 
-func applySort(containers []docker.Container, mode string) {
+func applySort(containers []types.Container, mode string) {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "name":
 		sort.SliceStable(containers, func(i, j int) bool {

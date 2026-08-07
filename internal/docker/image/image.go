@@ -1,16 +1,20 @@
-package docker
+package image
 
 import (
 	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
+
+	dockershared "github.com/rudraditya21/dockui/internal/docker/shared"
+	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
-func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
-	stdout, stderr, err := runDocker("image", "inspect", image)
+func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
+	stdout, stderr, err := dockershared.RunDocker("image", "inspect", image)
 	if err != nil {
-		return ImageDetails{}, formatCommandError("docker image inspect", stderr, err)
+		return types.ImageDetails{}, dockershared.FormatCommandError("docker image inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -37,10 +41,10 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return ImageDetails{}, fmt.Sprintf("parse docker image inspect output: %v", parseErr)
+		return types.ImageDetails{}, fmt.Sprintf("parse docker image inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return ImageDetails{}, "image inspect returned no data"
+		return types.ImageDetails{}, "image inspect returned no data"
 	}
 
 	inspection := inspections[0]
@@ -53,29 +57,29 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	env := append([]string(nil), inspection.Config.Env...)
 	sort.Strings(env)
 
-	details := ImageDetails{
-		ID:           shortContainerID(inspection.ID),
+	details := types.ImageDetails{
+		ID:           dockershared.ShortContainerID(inspection.ID),
 		RepoTags:     sortedCopy(inspection.RepoTags),
 		RepoDigests:  sortedCopy(inspection.RepoDigests),
-		CreatedAt:    formatCreatedAt(inspection.Created),
-		Size:         humanBytes(inspection.Size),
-		VirtualSize:  humanBytes(inspection.VirtualSize),
-		Architecture: fallbackSystemField(inspection.Architecture),
-		OS:           fallbackSystemField(inspection.Os),
-		User:         fallbackSystemField(inspection.Config.User),
-		WorkingDir:   fallbackSystemField(inspection.Config.WorkingDir),
+		CreatedAt:    dockershared.FormatCreatedAt(inspection.Created),
+		Size:         utils.HumanBytes(inspection.Size),
+		VirtualSize:  utils.HumanBytes(inspection.VirtualSize),
+		Architecture: dockershared.FallbackSystemField(inspection.Architecture),
+		OS:           dockershared.FallbackSystemField(inspection.Os),
+		User:         dockershared.FallbackSystemField(inspection.Config.User),
+		WorkingDir:   dockershared.FallbackSystemField(inspection.Config.WorkingDir),
 		Entrypoint:   joinCommand(inspection.Config.Entrypoint),
 		Command:      joinCommand(inspection.Config.Cmd),
 		Env:          env,
 		ExposedPorts: exposedPorts,
-		Labels:       sortedLabelPairs(inspection.Config.Labels),
+		Labels:       dockershared.SortedLabelPairs(inspection.Config.Labels),
 	}
 
 	if inspection.VirtualSize > inspection.Size {
-		details.SharedSize = humanBytes(inspection.VirtualSize - inspection.Size)
+		details.SharedSize = utils.HumanBytes(inspection.VirtualSize - inspection.Size)
 	}
 	if inspection.Size > 0 {
-		details.UniqueSize = humanBytes(inspection.Size)
+		details.UniqueSize = utils.HumanBytes(inspection.Size)
 	}
 	if details.SharedSize == "" {
 		details.SharedSize = "-"
@@ -87,7 +91,7 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	return details, ""
 }
 
-func (s *Service) RunImageHistory(image string) ([]ImageHistoryEntry, string) {
+func (s *Service) RunImageHistory(image string) ([]types.ImageHistoryEntry, string) {
 	type historyRow struct {
 		ID           string `json:"ID"`
 		CreatedSince string `json:"CreatedSince"`
@@ -96,33 +100,21 @@ func (s *Service) RunImageHistory(image string) ([]ImageHistoryEntry, string) {
 		Comment      string `json:"Comment"`
 	}
 
-	rows, err := decodeJSONLines[historyRow]("history", "--no-trunc", "--format", "{{json .}}", image)
+	rows, err := dockershared.DecodeJSONLines[historyRow]("history", "--no-trunc", "--format", "{{json .}}", image)
 	if err != "" {
 		return nil, err
 	}
 
-	history := make([]ImageHistoryEntry, 0, len(rows))
+	history := make([]types.ImageHistoryEntry, 0, len(rows))
 	for _, row := range rows {
-		history = append(history, ImageHistoryEntry{
-			ID:           fallbackSystemField(strings.TrimSpace(row.ID)),
-			CreatedSince: fallbackSystemField(row.CreatedSince),
-			CreatedBy:    fallbackSystemField(row.CreatedBy),
-			Size:         fallbackSystemField(row.Size),
-			Comment:      fallbackSystemField(row.Comment),
+		history = append(history, types.ImageHistoryEntry{
+			ID:           dockershared.FallbackSystemField(strings.TrimSpace(row.ID)),
+			CreatedSince: dockershared.FallbackSystemField(row.CreatedSince),
+			CreatedBy:    dockershared.FallbackSystemField(row.CreatedBy),
+			Size:         dockershared.FallbackSystemField(row.Size),
+			Comment:      dockershared.FallbackSystemField(row.Comment),
 		})
 	}
 
 	return history, ""
-}
-
-func sortedCopy(values []string) []string {
-	result := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value != "" {
-			result = append(result, value)
-		}
-	}
-	sort.Strings(result)
-	return result
 }

@@ -5,11 +5,10 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
-
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (m *Model) updateRefreshState(snapshot docker.Snapshot, refreshedAt time.Time) {
+func (m *Model) updateRefreshState(snapshot types.Snapshot, refreshedAt time.Time) {
 	m.Refresh.LastAttempt = refreshedAt
 
 	if snapshot.Info.Connected {

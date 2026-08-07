@@ -5,10 +5,11 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/network"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, state State, networkError string) string {
+func Render(width, height int, snapshot types.Snapshot, state State, networkError string) string {
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
 	networks := FilteredNetworks(snapshot.Networks, state)
@@ -128,20 +129,20 @@ func writePromptOrRemove(builder *strings.Builder, width int, state State, netwo
 	}
 }
 
-func promptLabel(action docker.NetworkAction, networkName string) string {
+func promptLabel(action network.NetworkAction, networkName string) string {
 	switch action {
-	case docker.CreateNetworkAction:
+	case network.CreateNetworkAction:
 		return "Create network name: "
-	case docker.ConnectNetworkAction:
+	case network.ConnectNetworkAction:
 		return fmt.Sprintf("Connect container to %s: ", networkName)
-	case docker.DisconnectNetworkAction:
+	case network.DisconnectNetworkAction:
 		return fmt.Sprintf("Disconnect container from %s: ", networkName)
 	default:
 		return "Input: "
 	}
 }
 
-func sectionLabel(network docker.Network) string {
+func sectionLabel(network types.Network) string {
 	if IsSystemNetwork(network) {
 		return "System Networks"
 	}
@@ -149,7 +150,7 @@ func sectionLabel(network docker.Network) string {
 	return "User Networks"
 }
 
-func networkTypeLabel(network docker.Network) string {
+func networkTypeLabel(network types.Network) string {
 	if IsSystemNetwork(network) {
 		return "SYSTEM"
 	}
@@ -157,7 +158,7 @@ func networkTypeLabel(network docker.Network) string {
 	return "USER"
 }
 
-func counts(networks []docker.Network) (int, int) {
+func counts(networks []types.Network) (int, int) {
 	system := 0
 	user := 0
 	for _, network := range networks {

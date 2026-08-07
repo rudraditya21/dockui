@@ -7,10 +7,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func StateLabel(container docker.Container) string {
+func StateLabel(container types.Container) string {
 	status := strings.ToLower(strings.TrimSpace(container.Status))
 	state := strings.ToLower(strings.TrimSpace(container.State))
 

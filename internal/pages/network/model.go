@@ -5,12 +5,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func FilteredNetworks(networks []docker.Network, state State) []docker.Network {
-	system := make([]docker.Network, 0, len(networks))
-	user := make([]docker.Network, 0, len(networks))
+func FilteredNetworks(networks []types.Network, state State) []types.Network {
+	system := make([]types.Network, 0, len(networks))
+	user := make([]types.Network, 0, len(networks))
 	query := strings.ToLower(strings.TrimSpace(state.Search.Query))
 	typeFilter := strings.TrimSpace(state.TypeFilter)
 
@@ -37,7 +37,7 @@ func FilteredNetworks(networks []docker.Network, state State) []docker.Network {
 	sortNetworks(system, state.SortMode)
 	sortNetworks(user, state.SortMode)
 
-	ordered := make([]docker.Network, 0, len(system)+len(user))
+	ordered := make([]types.Network, 0, len(system)+len(user))
 	ordered = append(ordered, system...)
 	ordered = append(ordered, user...)
 	return ordered
@@ -83,7 +83,7 @@ func NextTypeFilter(current string) string {
 	return order[(index+1)%len(order)]
 }
 
-func matchesNetworkQuery(network docker.Network, query string) bool {
+func matchesNetworkQuery(network types.Network, query string) bool {
 	values := []string{
 		network.Name,
 		network.Driver,
@@ -100,7 +100,7 @@ func matchesNetworkQuery(network docker.Network, query string) bool {
 	return false
 }
 
-func sortNetworks(networks []docker.Network, mode string) {
+func sortNetworks(networks []types.Network, mode string) {
 	sort.SliceStable(networks, func(i, j int) bool {
 		left := networks[i]
 		right := networks[j]
@@ -124,7 +124,7 @@ func sortNetworks(networks []docker.Network, mode string) {
 	})
 }
 
-func IsSystemNetwork(network docker.Network) bool {
+func IsSystemNetwork(network types.Network) bool {
 	switch network.Name {
 	case "bridge", "host", "none":
 		return true

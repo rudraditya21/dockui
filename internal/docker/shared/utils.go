@@ -1,24 +1,39 @@
-package docker
+package shared
 
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os/exec"
+	"sort"
 	"strings"
 	"time"
 )
 
-func decodeJSONLines[T any](args ...string) ([]T, string) {
-	stdout, stderr, err := runDocker(args...)
-	if err != nil {
-		return nil, formatCommandError("docker "+strings.Join(args, " "), stderr, err)
+func UniqueStrings(values []string) []string {
+	if len(values) < 2 {
+		return values
 	}
 
-	return decodeJSONLinesFromOutput[T](stdout)
+	result := values[:1]
+	for _, value := range values[1:] {
+		if value != result[len(result)-1] {
+			result = append(result, value)
+		}
+	}
+
+	return result
 }
 
-func decodeJSONLinesFromOutput[T any](stdout string) ([]T, string) {
+func DecodeJSONLines[T any](args ...string) ([]T, string) {
+	stdout, stderr, err := RunDocker(args...)
+	if err != nil {
+		return nil, FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
+	}
+
+	return DecodeJSONLinesFromOutput[T](stdout)
+}
+
+func DecodeJSONLinesFromOutput[T any](stdout string) ([]T, string) {
 	lines := strings.Split(strings.TrimSpace(stdout), "\n")
 	if len(lines) == 1 && lines[0] == "" {
 		return []T{}, ""
@@ -42,11 +57,11 @@ func decodeJSONLinesFromOutput[T any](stdout string) ([]T, string) {
 	return items, ""
 }
 
-func runDocker(args ...string) (string, string, error) {
-	return runDockerWithDir("", args...)
+func RunDocker(args ...string) (string, string, error) {
+	return RunDockerWithDir("", args...)
 }
 
-func runDockerWithDir(dir string, args ...string) (string, string, error) {
+func RunDockerWithDir(dir string, args ...string) (string, string, error) {
 	cmd := exec.Command("docker", args...)
 	cmd.Dir = strings.TrimSpace(dir)
 
@@ -60,7 +75,7 @@ func runDockerWithDir(dir string, args ...string) (string, string, error) {
 	return stdout.String(), stderr.String(), err
 }
 
-func formatCommandError(label, stderr string, err error) string {
+func FormatCommandError(label, stderr string, err error) string {
 	message := strings.TrimSpace(stderr)
 	if message == "" && err != nil {
 		message = err.Error()
@@ -72,10 +87,10 @@ func formatCommandError(label, stderr string, err error) string {
 	return message
 }
 
-func runContainerMutation(args ...string) (string, string) {
-	stdout, stderr, err := runDocker(args...)
+func RunContainerMutation(args ...string) (string, string) {
+	stdout, stderr, err := RunDocker(args...)
 	if err != nil {
-		return "", formatCommandError("docker "+strings.Join(args, " "), stderr, err)
+		return "", FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
 	}
 
 	output := strings.TrimSpace(stdout)
@@ -86,7 +101,7 @@ func runContainerMutation(args ...string) (string, string) {
 	return output, ""
 }
 
-func shortContainerID(value string) string {
+func ShortContainerID(value string) string {
 	value = strings.TrimSpace(value)
 	if len(value) <= 12 {
 		return value
@@ -95,7 +110,7 @@ func shortContainerID(value string) string {
 	return value[:12]
 }
 
-func fallbackMetric(value, fallback string) string {
+func FallbackMetric(value, fallback string) string {
 	value = strings.TrimSpace(value)
 	if value == "" || value == "--" {
 		return fallback
@@ -104,7 +119,7 @@ func fallbackMetric(value, fallback string) string {
 	return value
 }
 
-func formatCreatedAt(value string) string {
+func FormatCreatedAt(value string) string {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return "-"
@@ -128,22 +143,7 @@ func formatCreatedAt(value string) string {
 	return value
 }
 
-func humanBytes(size int64) string {
-	const unit = 1024
-	if size < unit {
-		return fmt.Sprintf("%dB", size)
-	}
-
-	div, exp := int64(unit), 0
-	for n := size / unit; n >= unit; n /= unit {
-		div *= unit
-		exp++
-	}
-
-	return fmt.Sprintf("%.1f%ciB", float64(size)/float64(div), "KMGTPE"[exp])
-}
-
-func directorySize(path string) string {
+func DirectorySize(path string) string {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return ""
@@ -162,4 +162,32 @@ func directorySize(path string) string {
 	}
 
 	return fields[0]
+}
+
+func FallbackSystemField(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "-"
+	}
+
+	return value
+}
+
+func SortedLabelPairs(labels map[string]string) []string {
+	if len(labels) == 0 {
+		return nil
+	}
+
+	keys := make([]string, 0, len(labels))
+	for key := range labels {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	values := make([]string, 0, len(keys))
+	for _, key := range keys {
+		values = append(values, key+"="+labels[key])
+	}
+
+	return values
 }

@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderInspect(width, height int, selected docker.Network, state State) string {
+func RenderInspect(width, height int, selected types.Network, state State) string {
 	sections := InspectSections(state.Details)
 	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
 	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
@@ -16,7 +16,7 @@ func RenderInspect(width, height int, selected docker.Network, state State) stri
 	return components.RenderDetailLines("Network Details", meta, width, height, state.InspectScroll, lines)
 }
 
-func networkDetailsMeta(selected docker.Network, sections []components.DetailSection, section, start, end, total int) string {
+func networkDetailsMeta(selected types.Network, sections []components.DetailSection, section, start, end, total int) string {
 	rangeText := "no details"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
@@ -30,7 +30,7 @@ func networkDetailsMeta(selected docker.Network, sections []components.DetailSec
 	)
 }
 
-func InspectSections(details docker.NetworkDetails) []components.DetailSection {
+func InspectSections(details types.NetworkDetails) []components.DetailSection {
 	return []components.DetailSection{
 		{
 			Key:   "overview",

@@ -4,16 +4,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) featureStatuses() (FeatureStatus, FeatureStatus) {
+func (s *Service) featureStatuses() (types.FeatureStatus, types.FeatureStatus) {
 	return s.buildxStatus(), s.composeStatus()
 }
 
-func (s *Service) buildxStatus() FeatureStatus {
-	stdout, stderr, err := runDocker("buildx", "version")
+func (s *Service) buildxStatus() types.FeatureStatus {
+	stdout, stderr, err := RunDocker("buildx", "version")
 	if err != nil {
-		return FeatureStatus{Error: formatCommandError("docker buildx version", stderr, err)}
+		return types.FeatureStatus{Error: FormatCommandError("docker buildx version", stderr, err)}
 	}
 
 	version := strings.TrimSpace(stdout)
@@ -22,28 +24,28 @@ func (s *Service) buildxStatus() FeatureStatus {
 		version = fields[1]
 	}
 
-	return FeatureStatus{
+	return types.FeatureStatus{
 		Available: true,
 		Version:   version,
 	}
 }
 
-func (s *Service) composeStatus() FeatureStatus {
-	stdout, stderr, err := runDocker("compose", "version", "--short")
+func (s *Service) composeStatus() types.FeatureStatus {
+	stdout, stderr, err := RunDocker("compose", "version", "--short")
 	if err != nil {
-		return FeatureStatus{Error: formatCommandError("docker compose version", stderr, err)}
+		return types.FeatureStatus{Error: FormatCommandError("docker compose version", stderr, err)}
 	}
 
-	return FeatureStatus{
+	return types.FeatureStatus{
 		Available: true,
 		Version:   strings.TrimSpace(stdout),
 	}
 }
 
-func (s *Service) system() (System, string) {
-	stdout, stderr, err := runDocker("info", "--format", "{{json .}}")
+func (s *Service) system() (types.System, string) {
+	stdout, stderr, err := RunDocker("info", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return System{}, formatCommandError("docker info", stderr, err)
+		return types.System{}, FormatCommandError("docker info", stderr, err)
 	}
 
 	var result struct {
@@ -70,10 +72,10 @@ func (s *Service) system() (System, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &result); parseErr != nil {
-		return System{}, fmt.Sprintf("parse docker info output: %v", parseErr)
+		return types.System{}, fmt.Sprintf("parse docker info output: %v", parseErr)
 	}
 
-	system := System{
+	system := types.System{
 		Name:              result.Name,
 		Driver:            result.Driver,
 		DockerRootDir:     result.DockerRootDir,
@@ -97,13 +99,13 @@ func (s *Service) system() (System, string) {
 	}
 
 	if err != nil {
-		return system, formatCommandError("docker info", stderr, err)
+		return system, FormatCommandError("docker info", stderr, err)
 	}
 
 	return system, ""
 }
 
-func (s *Service) diskUsage() ([]DiskUsage, string) {
+func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 	type usageRow struct {
 		Type        string `json:"Type"`
 		TotalCount  string `json:"TotalCount"`
@@ -112,30 +114,21 @@ func (s *Service) diskUsage() ([]DiskUsage, string) {
 		Reclaimable string `json:"Reclaimable"`
 	}
 
-	rows, err := decodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
 
-	usage := make([]DiskUsage, 0, len(rows))
+	usage := make([]types.DiskUsage, 0, len(rows))
 	for _, row := range rows {
-		usage = append(usage, DiskUsage{
+		usage = append(usage, types.DiskUsage{
 			Type:        row.Type,
-			TotalCount:  fallbackSystemField(row.TotalCount),
-			Active:      fallbackSystemField(row.Active),
-			Size:        fallbackSystemField(row.Size),
-			Reclaimable: fallbackSystemField(row.Reclaimable),
+			TotalCount:  FallbackSystemField(row.TotalCount),
+			Active:      FallbackSystemField(row.Active),
+			Size:        FallbackSystemField(row.Size),
+			Reclaimable: FallbackSystemField(row.Reclaimable),
 		})
 	}
 
 	return usage, ""
-}
-
-func fallbackSystemField(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return "-"
-	}
-
-	return value
 }

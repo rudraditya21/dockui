@@ -1,11 +1,13 @@
 package container
 
-import "github.com/rudraditya21/dockui/internal/docker"
+import (
+	"github.com/rudraditya21/dockui/internal/types"
+)
 
 var logTailSizes = []int{200, 500, 1000, 2000, 5000}
 
-func LogsOptions(state State) docker.ContainerLogsOptions {
-	return docker.ContainerLogsOptions{
+func LogsOptions(state State) types.ContainerLogsOptions {
+	return types.ContainerLogsOptions{
 		Tail:       LogTailSize(state.LogTailIndex),
 		Timestamps: state.LogTimestamps,
 	}
