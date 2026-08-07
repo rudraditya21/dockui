@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func (m *Model) updateRefreshState(snapshot types.Snapshot, refreshedAt time.Time) {
@@ -47,7 +48,7 @@ func headerRefreshStatus(m Model) string {
 }
 
 func shortRefreshError(message string) string {
-	message = singleLine(message)
+	message = utils.SingleLine(message)
 	if len(message) <= 32 {
 		return message
 	}

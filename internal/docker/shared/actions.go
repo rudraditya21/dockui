@@ -19,7 +19,7 @@ func RunBulkAction(kind string, targets []string, actionLabel string, run func(t
 		}
 
 		if _, err := run(target); err != "" {
-			failures = append(failures, fmt.Sprintf("%s: %s", target, singleLine(err)))
+			failures = append(failures, fmt.Sprintf("%s: %s", target, SingleLine(err)))
 			continue
 		}
 
@@ -40,16 +40,6 @@ func RunBulkAction(kind string, targets []string, actionLabel string, run func(t
 func NormalizeTail(value int) int {
 	if value <= 0 {
 		return 200
-	}
-
-	return value
-}
-
-func singleLine(value string) string {
-	for i, r := range value {
-		if r == '\n' || r == '\r' {
-			return value[:i]
-		}
 	}
 
 	return value

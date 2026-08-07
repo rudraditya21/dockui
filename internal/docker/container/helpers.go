@@ -26,21 +26,6 @@ func parseContainerCreatedAt(value string) int64 {
 	return 0
 }
 
-func joinCommand(parts []string) string {
-	filtered := make([]string, 0, len(parts))
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part != "" {
-			filtered = append(filtered, part)
-		}
-	}
-	if len(filtered) == 0 {
-		return "-"
-	}
-
-	return strings.Join(filtered, " ")
-}
-
 func formatRestartPolicy(name string, retries int) string {
 	name = strings.TrimSpace(name)
 	if name == "" {

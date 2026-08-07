@@ -1,6 +1,9 @@
 package app
 
-import "github.com/rudraditya21/dockui/internal/pages"
+import (
+	"github.com/rudraditya21/dockui/internal/pages"
+	"github.com/rudraditya21/dockui/internal/utils"
+)
 
 func footerHelp(m Model) string {
 	switch m.Navigation.CurrentPage() {
@@ -217,7 +220,7 @@ func statusLine(busy bool, busyLabel, selectedName, lastErr, lastAction string) 
 		return busyLabel
 	}
 	if lastErr != "" {
-		return "Error: " + singleLine(lastErr)
+		return "Error: " + utils.SingleLine(lastErr)
 	}
 	if lastAction != "" {
 		return "Status: " + lastAction

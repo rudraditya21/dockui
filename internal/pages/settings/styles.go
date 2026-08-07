@@ -61,7 +61,7 @@ func featureStatusLabel(feature types.FeatureStatus) string {
 			Foreground(lipgloss.Color("#FFF7ED")).
 			Background(lipgloss.Color("#B91C1C")).
 			Bold(true).
-			Render(" MISSING ") + " " + components.ClipLine(singleLine(feature.Error), 36)
+			Render(" MISSING ") + " " + components.ClipLine(utils.SingleLine(feature.Error), 36)
 	}
 
 	return lipgloss.NewStyle().
@@ -93,14 +93,4 @@ func systemMemoryValue(value int64) string {
 	}
 
 	return utils.HumanBytes(value)
-}
-
-func singleLine(value string) string {
-	for i, r := range value {
-		if r == '\n' || r == '\r' {
-			return value[:i]
-		}
-	}
-
-	return value
 }

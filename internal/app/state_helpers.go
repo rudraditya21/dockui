@@ -11,6 +11,7 @@ import (
 	"github.com/rudraditya21/dockui/internal/docker/volume"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func selectedContainerName(m Model) string {
@@ -173,17 +174,6 @@ func (m *Model) clearComposeFeedback() {
 	m.Pages.Compose.PendingDown = false
 	m.Pages.Compose.LastAction = ""
 	m.Pages.Compose.LastError = ""
-}
-
-func singleLine(value string) string {
-	value = fmt.Sprint(value)
-	for i, r := range value {
-		if r == '\n' || r == '\r' {
-			return value[:i]
-		}
-	}
-
-	return value
 }
 
 func (m *Model) setContainerActionError(message string) {
@@ -373,7 +363,7 @@ func (m *Model) applyComposeActionSuccess(msg compose.ComposeActionMsg) {
 }
 
 func actionSummary(output, fallback string) string {
-	if value := singleLine(output); value != "" {
+	if value := utils.SingleLine(output); value != "" {
 		return value
 	}
 
