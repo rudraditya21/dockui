@@ -173,8 +173,8 @@ func (m *Model) runComposeAction(action compose.ComposeAction) tea.Cmd {
 		return nil
 	}
 
-	project := m.selectedProject()
-	if project == nil {
+	selected := m.selectedProject()
+	if selected == nil {
 		m.setComposeActionError("no compose project selected")
 		return nil
 	}
@@ -186,7 +186,7 @@ func (m *Model) runComposeAction(action compose.ComposeAction) tea.Cmd {
 	m.clearComposeLogs()
 	m.clearComposeDetails()
 
-	return compose.RunComposeAction(m.Docker.Compose(), *project, action)
+	return compose.RunComposeAction(m.Docker.Compose(), *selected, action)
 }
 
 func (m *Model) runComposeLogs() tea.Cmd {

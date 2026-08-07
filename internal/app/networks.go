@@ -197,12 +197,12 @@ func (m *Model) runNetworkAction(action network.NetworkAction, target string) te
 
 	networkName := ""
 	if action != network.CreateNetworkAction {
-		network := m.selectedNetwork()
-		if network == nil {
+		selected := m.selectedNetwork()
+		if selected == nil {
 			m.setNetworkActionError("no network selected")
 			return nil
 		}
-		networkName = network.Name
+		networkName = selected.Name
 	}
 
 	m.Pages.Networks.Busy = true
