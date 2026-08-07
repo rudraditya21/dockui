@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func (s *Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) {
@@ -39,7 +40,7 @@ func (s *Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) 
 	size := "-"
 	usageSource := "unavailable"
 	if inspection.UsageData != nil {
-		size = humanBytes(inspection.UsageData.Size)
+		size = utils.HumanBytes(inspection.UsageData.Size)
 		usageSource = "docker usage data"
 	} else if mountSize := directorySize(inspection.Mountpoint); mountSize != "" {
 		size = mountSize

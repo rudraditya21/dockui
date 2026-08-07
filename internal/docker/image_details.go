@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
@@ -60,8 +61,8 @@ func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
 		RepoTags:     sortedCopy(inspection.RepoTags),
 		RepoDigests:  sortedCopy(inspection.RepoDigests),
 		CreatedAt:    formatCreatedAt(inspection.Created),
-		Size:         humanBytes(inspection.Size),
-		VirtualSize:  humanBytes(inspection.VirtualSize),
+		Size:         utils.HumanBytes(inspection.Size),
+		VirtualSize:  utils.HumanBytes(inspection.VirtualSize),
 		Architecture: fallbackSystemField(inspection.Architecture),
 		OS:           fallbackSystemField(inspection.Os),
 		User:         fallbackSystemField(inspection.Config.User),
@@ -74,10 +75,10 @@ func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
 	}
 
 	if inspection.VirtualSize > inspection.Size {
-		details.SharedSize = humanBytes(inspection.VirtualSize - inspection.Size)
+		details.SharedSize = utils.HumanBytes(inspection.VirtualSize - inspection.Size)
 	}
 	if inspection.Size > 0 {
-		details.UniqueSize = humanBytes(inspection.Size)
+		details.UniqueSize = utils.HumanBytes(inspection.Size)
 	}
 	if details.SharedSize == "" {
 		details.SharedSize = "-"
