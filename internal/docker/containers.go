@@ -6,9 +6,11 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) containers() ([]Container, string) {
+func (s *Service) containers() ([]types.Container, string) {
 	type containerRow struct {
 		ID     string `json:"ID"`
 		Names  string `json:"Names"`
@@ -39,10 +41,10 @@ func (s *Service) containers() ([]Container, string) {
 		warnings = append(warnings, statsErr)
 	}
 
-	containers := make([]Container, 0, len(rows))
+	containers := make([]types.Container, 0, len(rows))
 	for i := len(rows) - 1; i >= 0; i-- {
 		row := rows[i]
-		container := Container{
+		container := types.Container{
 			ID:            row.ID,
 			Name:          row.Names,
 			Image:         row.Image,
@@ -149,15 +151,15 @@ func (s *Service) containerStats() (map[string]containerStat, string) {
 	return result, ""
 }
 
-func (s *Service) ContainerLiveStats() ([]ContainerLiveStats, string) {
+func (s *Service) ContainerLiveStats() ([]types.ContainerLiveStats, string) {
 	statsByID, err := s.containerStats()
 	if err != "" {
 		return nil, err
 	}
 
-	stats := make([]ContainerLiveStats, 0, len(statsByID))
+	stats := make([]types.ContainerLiveStats, 0, len(statsByID))
 	for id, stat := range statsByID {
-		stats = append(stats, ContainerLiveStats{
+		stats = append(stats, types.ContainerLiveStats{
 			ID:            id,
 			CPU:           fallbackMetric(stat.CPU, "-"),
 			Memory:        fallbackMetric(stat.Memory, "-"),

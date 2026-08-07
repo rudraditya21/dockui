@@ -4,15 +4,16 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 type SnapshotMsg struct {
-	Snapshot    Snapshot
+	Snapshot    types.Snapshot
 	RefreshedAt time.Time
 }
 
 type ContainerStatsMsg struct {
-	Stats       []ContainerLiveStats
+	Stats       []types.ContainerLiveStats
 	Err         string
 	RefreshedAt time.Time
 }
@@ -25,7 +26,7 @@ type ContainerActionMsg struct {
 	Err       string
 	Logs      ContainerLogsOptions
 	Command   string
-	Details   *ContainerDetails
+	Details   *types.ContainerDetails
 }
 
 type ImageActionMsg struct {
@@ -35,8 +36,8 @@ type ImageActionMsg struct {
 	Targets []string
 	Output  string
 	Err     string
-	Details *ImageDetails
-	History []ImageHistoryEntry
+	Details *types.ImageDetails
+	History []types.ImageHistoryEntry
 }
 
 type VolumeActionMsg struct {
@@ -45,7 +46,7 @@ type VolumeActionMsg struct {
 	Targets []string
 	Output  string
 	Err     string
-	Details *VolumeDetails
+	Details *types.VolumeDetails
 }
 
 type NetworkActionMsg struct {
@@ -54,16 +55,16 @@ type NetworkActionMsg struct {
 	Target  string
 	Output  string
 	Err     string
-	Details *NetworkDetails
+	Details *types.NetworkDetails
 }
 
 type ComposeActionMsg struct {
 	Action  ComposeAction
-	Project Project
+	Project types.Project
 	Output  string
 	Err     string
 	Logs    ComposeLogsOptions
-	Details *ComposeDetails
+	Details *types.ComposeDetails
 }
 
 type CleanupActionMsg struct {
@@ -290,7 +291,7 @@ func RunVolumeAction(service *Service, volume string, action VolumeAction) tea.C
 	}
 }
 
-func RunComposeAction(service *Service, project Project, action ComposeAction) tea.Cmd {
+func RunComposeAction(service *Service, project types.Project, action ComposeAction) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunComposeAction(project, action)
 
@@ -303,7 +304,7 @@ func RunComposeAction(service *Service, project Project, action ComposeAction) t
 	}
 }
 
-func RunComposeLogs(service *Service, project Project, options ComposeLogsOptions) tea.Cmd {
+func RunComposeLogs(service *Service, project types.Project, options ComposeLogsOptions) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunComposeLogs(project, options)
 
@@ -317,7 +318,7 @@ func RunComposeLogs(service *Service, project Project, options ComposeLogsOption
 	}
 }
 
-func RunComposeInspect(service *Service, project Project) tea.Cmd {
+func RunComposeInspect(service *Service, project types.Project) tea.Cmd {
 	return func() tea.Msg {
 		details, err := service.RunComposeInspect(project)
 

@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) volumes() ([]Volume, string) {
+func (s *Service) volumes() ([]types.Volume, string) {
 	type volumeRow struct {
 		Name   string `json:"Name"`
 		Driver string `json:"Driver"`
@@ -27,9 +29,9 @@ func (s *Service) volumes() ([]Volume, string) {
 	inspectByName, inspectErr := s.inspectVolumes(names)
 	attachedByName, attachedErr := s.attachedVolumeContainers()
 
-	volumes := make([]Volume, 0, len(rows))
+	volumes := make([]types.Volume, 0, len(rows))
 	for _, row := range rows {
-		volume := Volume{
+		volume := types.Volume{
 			Name:               row.Name,
 			Driver:             row.Driver,
 			Scope:              row.Scope,

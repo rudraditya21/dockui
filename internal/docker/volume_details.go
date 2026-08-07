@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunVolumeInspect(volume string) (VolumeDetails, string) {
+func (s *Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) {
 	stdout, stderr, err := runDocker("volume", "inspect", volume)
 	if err != nil {
-		return VolumeDetails{}, formatCommandError("docker volume inspect", stderr, err)
+		return types.VolumeDetails{}, formatCommandError("docker volume inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -27,10 +29,10 @@ func (s *Service) RunVolumeInspect(volume string) (VolumeDetails, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return VolumeDetails{}, fmt.Sprintf("parse docker volume inspect output: %v", parseErr)
+		return types.VolumeDetails{}, fmt.Sprintf("parse docker volume inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return VolumeDetails{}, "volume inspect returned no data"
+		return types.VolumeDetails{}, "volume inspect returned no data"
 	}
 
 	inspection := inspections[0]
@@ -46,10 +48,10 @@ func (s *Service) RunVolumeInspect(volume string) (VolumeDetails, string) {
 
 	attachedByName, attachedErr := s.attachedVolumeContainers()
 	if attachedErr != "" {
-		return VolumeDetails{}, attachedErr
+		return types.VolumeDetails{}, attachedErr
 	}
 
-	details := VolumeDetails{
+	details := types.VolumeDetails{
 		Name:               inspection.Name,
 		Driver:             fallbackSystemField(inspection.Driver),
 		Scope:              fallbackSystemField(inspection.Scope),

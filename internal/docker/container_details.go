@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunContainerInspect(container string) (ContainerDetails, string) {
+func (s *Service) RunContainerInspect(container string) (types.ContainerDetails, string) {
 	stdout, stderr, err := runDocker("inspect", container)
 	if err != nil {
-		return ContainerDetails{}, formatCommandError("docker inspect", stderr, err)
+		return types.ContainerDetails{}, formatCommandError("docker inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -66,14 +68,14 @@ func (s *Service) RunContainerInspect(container string) (ContainerDetails, strin
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return ContainerDetails{}, fmt.Sprintf("parse docker inspect output: %v", parseErr)
+		return types.ContainerDetails{}, fmt.Sprintf("parse docker inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return ContainerDetails{}, "container inspect returned no data"
+		return types.ContainerDetails{}, "container inspect returned no data"
 	}
 
 	inspection := inspections[0]
-	details := ContainerDetails{
+	details := types.ContainerDetails{
 		ID:            shortContainerID(inspection.ID),
 		Name:          strings.TrimPrefix(strings.TrimSpace(inspection.Name), "/"),
 		Image:         fallbackSystemField(inspection.Config.Image),

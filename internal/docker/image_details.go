@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
+func (s *Service) RunImageInspect(image string) (types.ImageDetails, string) {
 	stdout, stderr, err := runDocker("image", "inspect", image)
 	if err != nil {
-		return ImageDetails{}, formatCommandError("docker image inspect", stderr, err)
+		return types.ImageDetails{}, formatCommandError("docker image inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -37,10 +39,10 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return ImageDetails{}, fmt.Sprintf("parse docker image inspect output: %v", parseErr)
+		return types.ImageDetails{}, fmt.Sprintf("parse docker image inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return ImageDetails{}, "image inspect returned no data"
+		return types.ImageDetails{}, "image inspect returned no data"
 	}
 
 	inspection := inspections[0]
@@ -53,7 +55,7 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	env := append([]string(nil), inspection.Config.Env...)
 	sort.Strings(env)
 
-	details := ImageDetails{
+	details := types.ImageDetails{
 		ID:           shortContainerID(inspection.ID),
 		RepoTags:     sortedCopy(inspection.RepoTags),
 		RepoDigests:  sortedCopy(inspection.RepoDigests),
@@ -87,7 +89,7 @@ func (s *Service) RunImageInspect(image string) (ImageDetails, string) {
 	return details, ""
 }
 
-func (s *Service) RunImageHistory(image string) ([]ImageHistoryEntry, string) {
+func (s *Service) RunImageHistory(image string) ([]types.ImageHistoryEntry, string) {
 	type historyRow struct {
 		ID           string `json:"ID"`
 		CreatedSince string `json:"CreatedSince"`
@@ -101,9 +103,9 @@ func (s *Service) RunImageHistory(image string) ([]ImageHistoryEntry, string) {
 		return nil, err
 	}
 
-	history := make([]ImageHistoryEntry, 0, len(rows))
+	history := make([]types.ImageHistoryEntry, 0, len(rows))
 	for _, row := range rows {
-		history = append(history, ImageHistoryEntry{
+		history = append(history, types.ImageHistoryEntry{
 			ID:           fallbackSystemField(strings.TrimSpace(row.ID)),
 			CreatedSince: fallbackSystemField(row.CreatedSince),
 			CreatedBy:    fallbackSystemField(row.CreatedBy),

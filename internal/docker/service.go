@@ -14,8 +14,8 @@ func NewService() *Service {
 	return &Service{}
 }
 
-func (s *Service) Snapshot() Snapshot {
-	snapshot := Snapshot{}
+func (s *Service) Snapshot() types.Snapshot {
+	snapshot := types.Snapshot{}
 
 	snapshot.System.Buildx, snapshot.System.Compose = s.featureStatuses()
 
@@ -131,7 +131,7 @@ func (s *Service) info() (types.Info, string) {
 	return info, "docker daemon unavailable"
 }
 
-func (s *Service) images() ([]Image, string) {
+func (s *Service) images() ([]types.Image, string) {
 	type imageRow struct {
 		ID         string `json:"ID"`
 		Repository string `json:"Repository"`
@@ -144,9 +144,9 @@ func (s *Service) images() ([]Image, string) {
 		return nil, err
 	}
 
-	images := make([]Image, 0, len(rows))
+	images := make([]types.Image, 0, len(rows))
 	for _, row := range rows {
-		images = append(images, Image{
+		images = append(images, types.Image{
 			ID:         row.ID,
 			Repository: row.Repository,
 			Tag:        row.Tag,
@@ -157,7 +157,7 @@ func (s *Service) images() ([]Image, string) {
 	return images, ""
 }
 
-func (s *Service) networks() ([]Network, string) {
+func (s *Service) networks() ([]types.Network, string) {
 	type networkRow struct {
 		ID     string `json:"ID"`
 		Name   string `json:"Name"`
@@ -170,9 +170,9 @@ func (s *Service) networks() ([]Network, string) {
 		return nil, err
 	}
 
-	networks := make([]Network, 0, len(rows))
+	networks := make([]types.Network, 0, len(rows))
 	for _, row := range rows {
-		networks = append(networks, Network{
+		networks = append(networks, types.Network{
 			ID:     row.ID,
 			Name:   row.Name,
 			Driver: row.Driver,
@@ -183,18 +183,18 @@ func (s *Service) networks() ([]Network, string) {
 	return networks, ""
 }
 
-func (s *Service) projects() ([]Project, string) {
+func (s *Service) projects() ([]types.Project, string) {
 	stdout, stderr, err := runDocker("compose", "ls", "--format", "json")
 	if err != nil {
 		return nil, formatCommandError("docker compose ls", stderr, err)
 	}
 
-	var projects []Project
+	var projects []types.Project
 	if parseErr := json.Unmarshal([]byte(stdout), &projects); parseErr == nil {
 		return projects, ""
 	}
 
-	rows, parseErr := decodeJSONLinesFromOutput[Project](stdout)
+	rows, parseErr := decodeJSONLinesFromOutput[types.Project](stdout)
 	if parseErr != "" {
 		return nil, fmt.Sprintf("parse docker compose ls output: %s", parseErr)
 	}

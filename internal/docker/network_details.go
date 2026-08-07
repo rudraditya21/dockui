@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
+func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, string) {
 	stdout, stderr, err := runDocker("network", "inspect", network)
 	if err != nil {
-		return NetworkDetails{}, formatCommandError("docker network inspect", stderr, err)
+		return types.NetworkDetails{}, formatCommandError("docker network inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -43,14 +45,14 @@ func (s *Service) RunNetworkInspect(network string) (NetworkDetails, string) {
 	}
 
 	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
-		return NetworkDetails{}, fmt.Sprintf("parse docker network inspect output: %v", parseErr)
+		return types.NetworkDetails{}, fmt.Sprintf("parse docker network inspect output: %v", parseErr)
 	}
 	if len(inspections) == 0 {
-		return NetworkDetails{}, "network inspect returned no data"
+		return types.NetworkDetails{}, "network inspect returned no data"
 	}
 
 	inspection := inspections[0]
-	details := NetworkDetails{
+	details := types.NetworkDetails{
 		ID:         shortContainerID(inspection.ID),
 		Name:       inspection.Name,
 		Driver:     fallbackSystemField(inspection.Driver),
