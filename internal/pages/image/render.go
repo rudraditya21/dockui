@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/image"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -183,7 +183,7 @@ func rowMarker(selected, marked bool) string {
 
 func promptLabel(prompt PromptState) string {
 	switch prompt.Action {
-	case docker.TagImageAction:
+	case image.TagImageAction:
 		return "Tag image as:"
 	default:
 		return "Input:"

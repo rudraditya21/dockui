@@ -6,7 +6,7 @@ import (
 )
 
 type ComposeActionMsg struct {
-	Action  compose.ComposeAction
+	Action  ComposeAction
 	Project types.Project
 	Output  string
 	Err     string
@@ -27,7 +27,7 @@ func RunComposeAction(service *Service, project types.Project, action ComposeAct
 	}
 }
 
-func RunComposeLogs(service *Service, project types.Project, options ComposeLogsOptions) tea.Cmd {
+func RunComposeLogs(service *Service, project types.Project, options types.ComposeLogsOptions) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunComposeLogs(project, options)
 

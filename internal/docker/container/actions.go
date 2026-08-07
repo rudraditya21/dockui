@@ -23,13 +23,13 @@ const (
 func (s *Service) RunContainerAction(container string, action ContainerAction) (string, string) {
 	switch action {
 	case StartContainerAction:
-		return runContainerMutation("start", container)
+		return docker.RunContainerMutation("start", container)
 	case StopContainerAction:
-		return runContainerMutation("stop", container)
+		return docker.RunContainerMutation("stop", container)
 	case RestartContainerAction:
-		return runContainerMutation("restart", container)
+		return docker.RunContainerMutation("restart", container)
 	case RemoveContainerAction:
-		return runContainerMutation("rm", "-f", container)
+		return docker.RunContainerMutation("rm", "-f", container)
 	case LogsContainerAction:
 		return s.RunContainerLogs(container, types.ContainerLogsOptions{Tail: 200})
 	case InspectContainerAction:
@@ -46,16 +46,16 @@ func (s *Service) RunContainerAction(container string, action ContainerAction) (
 	}
 }
 
-func (s *Service) RunContainerLogs(container string, options ContainerLogsOptions) (string, string) {
+func (s *Service) RunContainerLogs(container string, options types.ContainerLogsOptions) (string, string) {
 	args := []string{"logs", "--tail", fmt.Sprintf("%d", docker.NormalizeTail(options.Tail))}
 	if options.Timestamps {
 		args = append(args, "--timestamps")
 	}
 	args = append(args, container)
 
-	stdout, stderr, err := runDocker(args...)
+	stdout, stderr, err := docker.RunDocker(args...)
 	if err != nil {
-		return "", formatCommandError("docker logs", stderr, err)
+		return "", docker.FormatCommandError("docker logs", stderr, err)
 	}
 
 	return strings.TrimRight(stdout, "\n"), ""
@@ -67,9 +67,9 @@ func (s *Service) RunContainerExec(container, command string) (string, string) {
 		return "", "exec command cannot be empty"
 	}
 
-	stdout, stderr, err := runDocker("exec", container, "sh", "-lc", command)
+	stdout, stderr, err := docker.RunDocker("exec", container, "sh", "-lc", command)
 	if err != nil {
-		return "", formatCommandError("docker exec", stderr, err)
+		return "", docker.FormatCommandError("docker exec", stderr, err)
 	}
 
 	output := strings.TrimRight(stdout, "\n")

@@ -5,6 +5,11 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/constants"
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/compose"
+	"github.com/rudraditya21/dockui/internal/docker/container"
+	"github.com/rudraditya21/dockui/internal/docker/image"
+	"github.com/rudraditya21/dockui/internal/docker/network"
+	"github.com/rudraditya21/dockui/internal/docker/volume"
 	"github.com/rudraditya21/dockui/internal/metrics"
 	"github.com/rudraditya21/dockui/internal/pages"
 )
@@ -17,8 +22,8 @@ func (m Model) Init() tea.Cmd {
 			m.Docker,
 			constants.RefreshInterval,
 		),
-		docker.FetchContainerStats(m.Docker),
-		docker.TickContainerStats(
+		container.FetchContainerStats(m.Docker),
+		container.TickContainerStats(
 			m.Docker,
 			constants.LiveStatsInterval,
 		),
@@ -48,12 +53,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			constants.RefreshInterval,
 		)
 
-	case docker.ContainerStatsMsg:
+	case container.ContainerStatsMsg:
 		if msg.Err == "" {
 			m.applyLiveContainerStats(msg.Stats)
 		}
 
-		return m, docker.TickContainerStats(
+		return m, container.TickContainerStats(
 			m.Docker,
 			constants.LiveStatsInterval,
 		)
@@ -81,19 +86,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, tea.Batch(cmds...)
 
-	case docker.ContainerActionMsg:
+	case container.ContainerActionMsg:
 		return m, m.applyContainerAction(msg)
 
-	case docker.ImageActionMsg:
+	case image.ImageActionMsg:
 		return m, m.applyImageAction(msg)
 
-	case docker.VolumeActionMsg:
+	case volume.VolumeActionMsg:
 		return m, m.applyVolumeAction(msg)
 
-	case docker.NetworkActionMsg:
+	case network.NetworkActionMsg:
 		return m, m.applyNetworkAction(msg)
 
-	case docker.ComposeActionMsg:
+	case compose.ComposeActionMsg:
 		return m, m.applyComposeAction(msg)
 
 	case docker.CleanupActionMsg:

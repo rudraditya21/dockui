@@ -94,9 +94,9 @@ func (s *Service) Snapshot() types.Snapshot {
 }
 
 func (s *Service) info() (types.Info, string) {
-	stdout, stderr, err := runDocker("version", "--format", "{{json .}}")
+	stdout, stderr, err := RunDocker("version", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return types.Info{}, formatCommandError("docker version", stderr, err)
+		return types.Info{}, FormatCommandError("docker version", stderr, err)
 	}
 
 	var result struct {
@@ -125,7 +125,7 @@ func (s *Service) info() (types.Info, string) {
 	}
 
 	if err != nil {
-		return info, formatCommandError("docker daemon unavailable", stderr, err)
+		return info, FormatCommandError("docker daemon unavailable", stderr, err)
 	}
 
 	return info, "docker daemon unavailable"
@@ -139,7 +139,7 @@ func (s *Service) images() ([]types.Image, string) {
 		Size       string `json:"Size"`
 	}
 
-	rows, err := decodeJSONLines[imageRow]("image", "ls", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[imageRow]("image", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func (s *Service) networks() ([]types.Network, string) {
 		Scope  string `json:"Scope"`
 	}
 
-	rows, err := decodeJSONLines[networkRow]("network", "ls", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[networkRow]("network", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -184,9 +184,9 @@ func (s *Service) networks() ([]types.Network, string) {
 }
 
 func (s *Service) projects() ([]types.Project, string) {
-	stdout, stderr, err := runDocker("compose", "ls", "--format", "json")
+	stdout, stderr, err := RunDocker("compose", "ls", "--format", "json")
 	if err != nil {
-		return nil, formatCommandError("docker compose ls", stderr, err)
+		return nil, FormatCommandError("docker compose ls", stderr, err)
 	}
 
 	var projects []types.Project

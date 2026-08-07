@@ -22,7 +22,7 @@ func (s *Service) RunVolumeAction(volume string, action VolumeAction) (string, s
 		}
 		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveVolumeAction:
-		return runContainerMutation("volume", "rm", volume)
+		return docker.RunContainerMutation("volume", "rm", volume)
 	default:
 		return "", fmt.Sprintf("unsupported volume action: %s", action)
 	}

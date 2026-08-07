@@ -61,7 +61,7 @@ func RunContainerAction(service *Service, container string, action ContainerActi
 	}
 }
 
-func RunContainerLogs(service *Service, container string, options ContainerLogsOptions) tea.Cmd {
+func RunContainerLogs(service *Service, container string, options types.ContainerLogsOptions) tea.Cmd {
 	return func() tea.Msg {
 		output, err := service.RunContainerLogs(container, options)
 

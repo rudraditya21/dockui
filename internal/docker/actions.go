@@ -6,9 +6,9 @@ import (
 )
 
 func runCleanupCommand(summary string, args ...string) (string, string) {
-	stdout, stderr, err := runDocker(args...)
+	stdout, stderr, err := RunDocker(args...)
 	if err != nil {
-		return "", formatCommandError("docker "+strings.Join(args, " "), stderr, err)
+		return "", FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
 	}
 
 	return cleanupSummary(stdout, summary), ""

@@ -7,7 +7,9 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/network"
 	networkpage "github.com/rudraditya21/dockui/internal/pages/network"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -33,7 +35,7 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			m.Pages.Networks.InspectScroll++
 			return nil, true
 		case "i":
-			return m.runNetworkAction(docker.InspectNetworkAction, ""), true
+			return m.runNetworkAction(network.InspectNetworkAction, ""), true
 		case "esc":
 			m.clearNetworkInspect()
 			return nil, true
@@ -65,7 +67,7 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.moveNetworkSelection(-1)
 		return nil, true
 	case "n":
-		m.startNetworkPrompt(docker.CreateNetworkAction)
+		m.startNetworkPrompt(network.CreateNetworkAction)
 		return nil, true
 	case "f":
 		m.Pages.Networks.TypeFilter = networkpage.NextTypeFilter(m.Pages.Networks.TypeFilter)
@@ -86,17 +88,17 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			m.setNetworkActionError("system networks are inspect-only")
 			return nil, true
 		}
-		m.startNetworkPrompt(docker.ConnectNetworkAction)
+		m.startNetworkPrompt(network.ConnectNetworkAction)
 		return nil, true
 	case "x":
 		if m.selectedNetworkIsSystem() {
 			m.setNetworkActionError("system networks are inspect-only")
 			return nil, true
 		}
-		m.startNetworkPrompt(docker.DisconnectNetworkAction)
+		m.startNetworkPrompt(network.DisconnectNetworkAction)
 		return nil, true
 	case "i":
-		return m.runNetworkAction(docker.InspectNetworkAction, ""), true
+		return m.runNetworkAction(network.InspectNetworkAction, ""), true
 	case "d":
 		if m.selectedNetwork() == nil {
 			return nil, true
@@ -113,7 +115,7 @@ func (m *Model) handleNetworksKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		m.Pages.Networks.PendingRemove = false
-		return m.runNetworkAction(docker.RemoveNetworkAction, ""), true
+		return m.runNetworkAction(network.RemoveNetworkAction, ""), true
 	case "esc":
 		m.clearNetworkFeedback()
 		m.clearNetworkInspect()
@@ -188,13 +190,13 @@ func (m *Model) moveNetworkSelection(delta int) {
 	m.clearNetworkInspect()
 }
 
-func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea.Cmd {
+func (m *Model) runNetworkAction(action network.NetworkAction, target string) tea.Cmd {
 	if m.Pages.Networks.Busy {
 		return nil
 	}
 
 	networkName := ""
-	if action != docker.CreateNetworkAction {
+	if action != network.CreateNetworkAction {
 		network := m.selectedNetwork()
 		if network == nil {
 			m.setNetworkActionError("no network selected")
@@ -208,13 +210,13 @@ func (m *Model) runNetworkAction(action docker.NetworkAction, target string) tea
 	m.Pages.Networks.LastAction = ""
 	m.Pages.Networks.LastError = ""
 
-	if action == docker.InspectNetworkAction {
-		return docker.RunNetworkInspect(m.Docker, networkName)
+	if action == network.InspectNetworkAction {
+		return network.RunNetworkInspect(m.Docker, networkName)
 	}
 
-	return docker.RunNetworkAction(m.Docker, networkName, target, action)
+	return network.RunNetworkAction(m.Docker, networkName, target, action)
 }
-func (m *Model) selectedNetwork() *docker.Network {
+func (m *Model) selectedNetwork() *types.Network {
 	networks := networkpage.FilteredNetworks(m.Snapshot.Networks, m.Pages.Networks)
 	if len(networks) == 0 {
 		return nil
@@ -250,27 +252,27 @@ func (m *Model) clampNetworkState() {
 	}
 }
 
-func (m *Model) applyNetworkAction(msg docker.NetworkActionMsg) tea.Cmd {
+func (m *Model) applyNetworkAction(msg network.NetworkActionMsg) tea.Cmd {
 	m.Pages.Networks.Busy = false
 
 	if msg.Err != "" {
 		m.setNetworkActionError(msg.Err)
-		if msg.Action != docker.InspectNetworkAction {
+		if msg.Action != network.InspectNetworkAction {
 			return docker.Fetch(m.Docker)
 		}
 		return nil
 	}
 
 	m.applyNetworkActionSuccess(msg)
-	if msg.Action != docker.InspectNetworkAction {
+	if msg.Action != network.InspectNetworkAction {
 		return docker.Fetch(m.Docker)
 	}
 
 	return nil
 }
 
-func (m *Model) startNetworkPrompt(action docker.NetworkAction) {
-	if action != docker.CreateNetworkAction && m.selectedNetwork() == nil {
+func (m *Model) startNetworkPrompt(action network.NetworkAction) {
+	if action != network.CreateNetworkAction && m.selectedNetwork() == nil {
 		m.setNetworkActionError("no network selected")
 		return
 	}

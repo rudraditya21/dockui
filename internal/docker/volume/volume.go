@@ -1,4 +1,4 @@
-package docker
+package volume
 
 import (
 	"encoding/json"
@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/types"
 	"github.com/rudraditya21/dockui/internal/utils"
 )
@@ -17,7 +18,7 @@ func (s *Service) volumes() ([]types.Volume, string) {
 		Scope  string `json:"Scope"`
 	}
 
-	rows, err := decodeJSONLines[volumeRow]("volume", "ls", "--format", "{{json .}}")
+	rows, err := docker.DecodeJSONLines[volumeRow]("volume", "ls", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -59,15 +60,15 @@ func (s *Service) volumes() ([]types.Volume, string) {
 	return volumes, joinErrors(inspectErr, attachedErr)
 }
 
-func (s *Service) inspectVolumes(names []string) (map[string]volumeInspect, string) {
+func (s *Service) inspectVolumes(names []string) (map[string]types.VolumeInspect, string) {
 	if len(names) == 0 {
-		return map[string]volumeInspect{}, ""
+		return map[string]types.VolumeInspect{}, ""
 	}
 
 	args := append([]string{"volume", "inspect"}, names...)
-	stdout, stderr, err := runDocker(args...)
+	stdout, stderr, err := docker.RunDocker(args...)
 	if err != nil {
-		return nil, formatCommandError("docker volume inspect", stderr, err)
+		return nil, docker.FormatCommandError("docker volume inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -85,22 +86,22 @@ func (s *Service) inspectVolumes(names []string) (map[string]volumeInspect, stri
 		return nil, fmt.Sprintf("parse docker volume inspect output: %v", parseErr)
 	}
 
-	result := make(map[string]volumeInspect, len(inspections))
+	result := make(map[string]types.VolumeInspect, len(inspections))
 	for _, inspection := range inspections {
 		size := "-"
 		usageSource := "unavailable"
 		if inspection.UsageData != nil {
 			size = utils.HumanBytes(inspection.UsageData.Size)
 			usageSource = "docker usage data"
-		} else if mountSize := directorySize(inspection.Mountpoint); mountSize != "" {
+		} else if mountSize := docker.DirectorySize(inspection.Mountpoint); mountSize != "" {
 			size = mountSize
 			usageSource = "mountpoint scan"
 		}
 
-		result[inspection.Name] = volumeInspect{
-			CreatedAt:   formatCreatedAt(inspection.CreatedAt),
+		result[inspection.Name] = types.VolumeInspect{
+			CreatedAt:   docker.FormatCreatedAt(inspection.CreatedAt),
 			Size:        size,
-			Mountpoint:  fallbackSystemField(inspection.Mountpoint),
+			Mountpoint:  docker.FallbackSystemField(inspection.Mountpoint),
 			Labels:      formatLabels(inspection.Labels),
 			UsageSource: usageSource,
 		}
@@ -110,9 +111,9 @@ func (s *Service) inspectVolumes(names []string) (map[string]volumeInspect, stri
 }
 
 func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
-	stdout, stderr, err := runDocker("ps", "-aq")
+	stdout, stderr, err := docker.RunDocker("ps", "-aq")
 	if err != nil {
-		return nil, formatCommandError("docker ps -aq", stderr, err)
+		return nil, docker.FormatCommandError("docker ps -aq", stderr, err)
 	}
 
 	ids := strings.Fields(stdout)
@@ -121,9 +122,9 @@ func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
 	}
 
 	args := append([]string{"inspect"}, ids...)
-	stdout, stderr, err = runDocker(args...)
+	stdout, stderr, err = docker.RunDocker(args...)
 	if err != nil {
-		return nil, formatCommandError("docker inspect", stderr, err)
+		return nil, docker.FormatCommandError("docker inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -155,54 +156,68 @@ func (s *Service) attachedVolumeContainers() (map[string][]string, string) {
 
 	for name, containers := range result {
 		sort.Strings(containers)
-		result[name] = uniqueStrings(containers)
+		result[name] = docker.UniqueStrings(containers)
 	}
 
 	return result, ""
 }
 
-func formatLabels(labels map[string]string) string {
-	if len(labels) == 0 {
-		return "-"
+func (s *docker.Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) {
+	stdout, stderr, err := docker.RunDocker("volume", "inspect", volume)
+	if err != nil {
+		return types.VolumeDetails{}, docker.FormatCommandError("docker volume inspect", stderr, err)
 	}
 
-	keys := make([]string, 0, len(labels))
-	for key := range labels {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-
-	parts := make([]string, 0, len(keys))
-	for _, key := range keys {
-		parts = append(parts, key+"="+labels[key])
-	}
-
-	return strings.Join(parts, ", ")
-}
-
-func joinErrors(values ...string) string {
-	errors := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value != "" {
-			errors = append(errors, value)
-		}
+	var inspections []struct {
+		Name       string            `json:"Name"`
+		Driver     string            `json:"Driver"`
+		Scope      string            `json:"Scope"`
+		CreatedAt  string            `json:"CreatedAt"`
+		Mountpoint string            `json:"Mountpoint"`
+		Labels     map[string]string `json:"Labels"`
+		Options    map[string]string `json:"Options"`
+		UsageData  *struct {
+			Size     int64 `json:"Size"`
+			RefCount int64 `json:"RefCount"`
+		} `json:"UsageData"`
 	}
 
-	return strings.Join(errors, "\n")
-}
-
-func uniqueStrings(values []string) []string {
-	if len(values) < 2 {
-		return values
+	if parseErr := json.Unmarshal([]byte(stdout), &inspections); parseErr != nil {
+		return types.VolumeDetails{}, fmt.Sprintf("parse docker volume inspect output: %v", parseErr)
+	}
+	if len(inspections) == 0 {
+		return types.VolumeDetails{}, "volume inspect returned no data"
 	}
 
-	result := values[:1]
-	for _, value := range values[1:] {
-		if value != result[len(result)-1] {
-			result = append(result, value)
-		}
+	inspection := inspections[0]
+	size := "-"
+	usageSource := "unavailable"
+	if inspection.UsageData != nil {
+		size = utils.HumanBytes(inspection.UsageData.Size)
+		usageSource = "docker usage data"
+	} else if mountSize := docker.DirectorySize(inspection.Mountpoint); mountSize != "" {
+		size = mountSize
+		usageSource = "mountpoint scan"
 	}
 
-	return result
+	attachedByName, attachedErr := s.attachedVolumeContainers()
+	if attachedErr != "" {
+		return types.VolumeDetails{}, attachedErr
+	}
+
+	details := types.VolumeDetails{
+		Name:               inspection.Name,
+		Driver:             docker.FallbackSystemField(inspection.Driver),
+		Scope:              docker.FallbackSystemField(inspection.Scope),
+		CreatedAt:          docker.FormatCreatedAt(inspection.CreatedAt),
+		Mountpoint:         docker.FallbackSystemField(inspection.Mountpoint),
+		Size:               size,
+		UsageSource:        usageSource,
+		AttachedContainers: append([]string(nil), attachedByName[inspection.Name]...),
+		Labels:             sortedLabelPairs(inspection.Labels),
+		Options:            sortedLabelPairs(inspection.Options),
+	}
+
+	sort.Strings(details.AttachedContainers)
+	return details, ""
 }

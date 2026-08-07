@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/network"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -129,13 +129,13 @@ func writePromptOrRemove(builder *strings.Builder, width int, state State, netwo
 	}
 }
 
-func promptLabel(action docker.NetworkAction, networkName string) string {
+func promptLabel(action network.NetworkAction, networkName string) string {
 	switch action {
-	case docker.CreateNetworkAction:
+	case network.CreateNetworkAction:
 		return "Create network name: "
-	case docker.ConnectNetworkAction:
+	case network.ConnectNetworkAction:
 		return fmt.Sprintf("Connect container to %s: ", networkName)
-	case docker.DisconnectNetworkAction:
+	case network.DisconnectNetworkAction:
 		return fmt.Sprintf("Disconnect container from %s: ", networkName)
 	default:
 		return "Input: "

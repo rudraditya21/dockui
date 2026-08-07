@@ -25,14 +25,14 @@ func (s *Service) RunImageAction(image string, action ImageAction) (string, stri
 func (s *Service) RunImageActionWithTarget(image, target string, action ImageAction) (string, string) {
 	switch action {
 	case RemoveImageAction:
-		return runContainerMutation("rmi", "-f", image)
+		return docker.RunContainerMutation("rmi", "-f", image)
 	case PruneImageAction:
-		if _, err := runContainerMutation("image", "prune", "-f"); err != "" {
+		if _, err := docker.RunContainerMutation("image", "prune", "-f"); err != "" {
 			return "", err
 		}
 		return "pruned dangling images", ""
 	case PruneUnusedImageAction:
-		if _, err := runContainerMutation("image", "prune", "-a", "-f"); err != "" {
+		if _, err := docker.RunContainerMutation("image", "prune", "-a", "-f"); err != "" {
 			return "", err
 		}
 		return "pruned unused images", ""
@@ -41,7 +41,7 @@ func (s *Service) RunImageActionWithTarget(image, target string, action ImageAct
 		if target == "" {
 			return "", "tag target cannot be empty"
 		}
-		return runContainerMutation("image", "tag", image, target)
+		return docker.RunContainerMutation("image", "tag", image, target)
 	case InspectImageAction:
 		details, err := s.RunImageInspect(image)
 		if err != "" {

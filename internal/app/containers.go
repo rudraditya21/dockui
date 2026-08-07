@@ -6,7 +6,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/container"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -165,13 +167,13 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case "e":
 		return m.openContainerExec(), true
 	case "s":
-		return m.runContainerAction(docker.StartContainerAction), true
+		return m.runContainerAction(container.StartContainerAction), true
 	case "x":
-		return m.runContainerAction(docker.StopContainerAction), true
+		return m.runContainerAction(container.StopContainerAction), true
 	case "X":
-		return m.runMarkedContainerAction(docker.StopContainerAction), true
+		return m.runMarkedContainerAction(container.StopContainerAction), true
 	case "r":
-		return m.runContainerAction(docker.RestartContainerAction), true
+		return m.runContainerAction(container.RestartContainerAction), true
 	case "d":
 		if m.selectedContainer() == nil {
 			return nil, true
@@ -195,10 +197,10 @@ func (m *Model) handleContainersKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		switch {
 		case m.Pages.Containers.PendingBulkRemove:
 			m.Pages.Containers.PendingBulkRemove = false
-			return m.runMarkedContainerAction(docker.RemoveContainerAction), true
+			return m.runMarkedContainerAction(container.RemoveContainerAction), true
 		case m.Pages.Containers.PendingRemove:
 			m.Pages.Containers.PendingRemove = false
-			return m.runContainerAction(docker.RemoveContainerAction), true
+			return m.runContainerAction(container.RemoveContainerAction), true
 		default:
 			return nil, true
 		}
@@ -317,7 +319,7 @@ func (m *Model) moveContainerSelection(delta int) {
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 }
 
-func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
+func (m *Model) runContainerAction(action container.ContainerAction) tea.Cmd {
 	if m.Pages.Containers.Busy {
 		return nil
 	}
@@ -335,7 +337,7 @@ func (m *Model) runContainerAction(action docker.ContainerAction) tea.Cmd {
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 	m.clearContainerExec()
 
-	return docker.RunContainerAction(m.Docker, container.Name, action)
+	return container.RunContainerAction(m.Docker, container.Name, action)
 }
 
 func (m *Model) runContainerLogs() tea.Cmd {
@@ -361,7 +363,7 @@ func (m *Model) runContainerLogs() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return docker.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
+	return container.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
 }
 
 func (m *Model) runContainerInspect() tea.Cmd {
@@ -383,7 +385,7 @@ func (m *Model) runContainerInspect() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return docker.RunContainerInspect(m.Docker, container.Name)
+	return container.RunContainerInspect(m.Docker, container.Name)
 }
 
 func (m *Model) runContainerExec(command string) tea.Cmd {
@@ -431,10 +433,10 @@ func (m *Model) runContainerExec(command string) tea.Cmd {
 	m.Pages.Containers.ExecOutput = ""
 	m.Pages.Containers.ExecScroll = 0
 
-	return docker.RunContainerExec(m.Docker, containerName, command)
+	return container.RunContainerExec(m.Docker, containerName, command)
 }
 
-func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd {
+func (m *Model) runMarkedContainerAction(action container.ContainerAction) tea.Cmd {
 	if m.Pages.Containers.Busy {
 		return nil
 	}
@@ -451,10 +453,10 @@ func (m *Model) runMarkedContainerAction(action docker.ContainerAction) tea.Cmd 
 	m.Pages.Containers.LastAction = ""
 	m.Pages.Containers.LastError = ""
 
-	return docker.RunBulkContainerAction(m.Docker, targets, action)
+	return container.RunBulkContainerAction(m.Docker, targets, action)
 }
 
-func (m *Model) selectedContainer() *docker.Container {
+func (m *Model) selectedContainer() *types.Container {
 	containers := containerpage.FilteredContainers(m.Snapshot.Containers, m.Pages.Containers)
 	if len(containers) == 0 {
 		return nil
@@ -466,7 +468,7 @@ func (m *Model) selectedContainer() *docker.Container {
 }
 
 func (m *Model) clampContainerState() {
-	m.Pages.Containers.Marked = pruneMarked(m.Pages.Containers.Marked, m.Snapshot.Containers, func(container docker.Container) string {
+	m.Pages.Containers.Marked = pruneMarked(m.Pages.Containers.Marked, m.Snapshot.Containers, func(container types.Container) string {
 		return container.Name
 	})
 
@@ -531,7 +533,7 @@ func (m *Model) clampContainerState() {
 	}
 }
 
-func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
+func (m *Model) applyContainerAction(msg container.ContainerActionMsg) tea.Cmd {
 	m.Pages.Containers.Busy = false
 
 	if msg.Err != "" {
@@ -539,14 +541,14 @@ func (m *Model) applyContainerAction(msg docker.ContainerActionMsg) tea.Cmd {
 		if msg.Output != "" {
 			m.Pages.Containers.LastAction = msg.Output
 		}
-		if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction && msg.Action != docker.ExecContainerAction {
+		if msg.Action != container.LogsContainerAction && msg.Action != container.InspectContainerAction && msg.Action != container.ExecContainerAction {
 			return docker.Fetch(m.Docker)
 		}
 		return nil
 	}
 
 	m.applyContainerActionSuccess(msg)
-	if msg.Action != docker.LogsContainerAction && msg.Action != docker.InspectContainerAction && msg.Action != docker.ExecContainerAction {
+	if msg.Action != container.LogsContainerAction && msg.Action != container.InspectContainerAction && msg.Action != container.ExecContainerAction {
 		return docker.Fetch(m.Docker)
 	}
 

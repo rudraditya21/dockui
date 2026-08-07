@@ -5,7 +5,9 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/image"
 	imagepage "github.com/rudraditya21/dockui/internal/pages/image"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func (m *Model) handleImagesKey(msg tea.KeyMsg) (tea.Cmd, bool) {
@@ -357,7 +359,7 @@ func (m *Model) runImageTagAction(target string) tea.Cmd {
 	return docker.RunImageActionWithTarget(m.Docker, image.ID, target, docker.TagImageAction)
 }
 
-func (m *Model) selectedImage() *docker.Image {
+func (m *Model) selectedImage() *types.Image {
 	images := imagepage.FilteredImages(m.Snapshot.Images, m.Pages.Images)
 	if len(images) == 0 {
 		return nil
@@ -369,7 +371,7 @@ func (m *Model) selectedImage() *docker.Image {
 }
 
 func (m *Model) clampImageState() {
-	m.Pages.Images.Marked = pruneMarked(m.Pages.Images.Marked, m.Snapshot.Images, func(image docker.Image) string {
+	m.Pages.Images.Marked = pruneMarked(m.Pages.Images.Marked, m.Snapshot.Images, func(image types.Image) string {
 		return image.ID
 	})
 
@@ -386,7 +388,7 @@ func (m *Model) clampImageState() {
 	}
 }
 
-func (m *Model) applyImageAction(msg docker.ImageActionMsg) tea.Cmd {
+func (m *Model) applyImageAction(msg image.ImageActionMsg) tea.Cmd {
 	m.Pages.Images.Busy = false
 
 	if msg.Err != "" {

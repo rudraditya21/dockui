@@ -13,9 +13,9 @@ func (s *Service) featureStatuses() (types.FeatureStatus, types.FeatureStatus) {
 }
 
 func (s *Service) buildxStatus() types.FeatureStatus {
-	stdout, stderr, err := runDocker("buildx", "version")
+	stdout, stderr, err := RunDocker("buildx", "version")
 	if err != nil {
-		return types.FeatureStatus{Error: formatCommandError("docker buildx version", stderr, err)}
+		return types.FeatureStatus{Error: FormatCommandError("docker buildx version", stderr, err)}
 	}
 
 	version := strings.TrimSpace(stdout)
@@ -31,9 +31,9 @@ func (s *Service) buildxStatus() types.FeatureStatus {
 }
 
 func (s *Service) composeStatus() types.FeatureStatus {
-	stdout, stderr, err := runDocker("compose", "version", "--short")
+	stdout, stderr, err := RunDocker("compose", "version", "--short")
 	if err != nil {
-		return types.FeatureStatus{Error: formatCommandError("docker compose version", stderr, err)}
+		return types.FeatureStatus{Error: FormatCommandError("docker compose version", stderr, err)}
 	}
 
 	return types.FeatureStatus{
@@ -43,9 +43,9 @@ func (s *Service) composeStatus() types.FeatureStatus {
 }
 
 func (s *Service) system() (types.System, string) {
-	stdout, stderr, err := runDocker("info", "--format", "{{json .}}")
+	stdout, stderr, err := RunDocker("info", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
-		return types.System{}, formatCommandError("docker info", stderr, err)
+		return types.System{}, FormatCommandError("docker info", stderr, err)
 	}
 
 	var result struct {
@@ -99,7 +99,7 @@ func (s *Service) system() (types.System, string) {
 	}
 
 	if err != nil {
-		return system, formatCommandError("docker info", stderr, err)
+		return system, FormatCommandError("docker info", stderr, err)
 	}
 
 	return system, ""
@@ -114,7 +114,7 @@ func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 		Reclaimable string `json:"Reclaimable"`
 	}
 
-	rows, err := decodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
+	rows, err := DecodeJSONLines[usageRow]("system", "df", "--format", "{{json .}}")
 	if err != "" {
 		return nil, err
 	}
@@ -123,21 +123,12 @@ func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 	for _, row := range rows {
 		usage = append(usage, types.DiskUsage{
 			Type:        row.Type,
-			TotalCount:  fallbackSystemField(row.TotalCount),
-			Active:      fallbackSystemField(row.Active),
-			Size:        fallbackSystemField(row.Size),
-			Reclaimable: fallbackSystemField(row.Reclaimable),
+			TotalCount:  FallbackSystemField(row.TotalCount),
+			Active:      FallbackSystemField(row.Active),
+			Size:        FallbackSystemField(row.Size),
+			Reclaimable: FallbackSystemField(row.Reclaimable),
 		})
 	}
 
 	return usage, ""
-}
-
-func fallbackSystemField(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return "-"
-	}
-
-	return value
 }

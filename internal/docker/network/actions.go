@@ -1,6 +1,10 @@
 package network
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/rudraditya21/dockui/internal/docker"
+)
 
 type NetworkAction string
 
@@ -15,9 +19,9 @@ const (
 func (s *Service) RunNetworkAction(network, target string, action NetworkAction) (string, string) {
 	switch action {
 	case CreateNetworkAction:
-		_, stderr, err := runDocker("network", "create", target)
+		_, stderr, err := docker.RunDocker("network", "create", target)
 		if err != nil {
-			return "", formatCommandError("docker network create", stderr, err)
+			return "", docker.FormatCommandError("docker network create", stderr, err)
 		}
 
 		return fmt.Sprintf("created network %s", target), ""
@@ -29,23 +33,23 @@ func (s *Service) RunNetworkAction(network, target string, action NetworkAction)
 
 		return fmt.Sprintf("loaded details for %s", details.Name), ""
 	case RemoveNetworkAction:
-		_, stderr, err := runDocker("network", "rm", network)
+		_, stderr, err := docker.RunDocker("network", "rm", network)
 		if err != nil {
-			return "", formatCommandError("docker network rm", stderr, err)
+			return "", docker.FormatCommandError("docker network rm", stderr, err)
 		}
 
 		return fmt.Sprintf("removed network %s", network), ""
 	case ConnectNetworkAction:
-		_, stderr, err := runDocker("network", "connect", network, target)
+		_, stderr, err := docker.RunDocker("network", "connect", network, target)
 		if err != nil {
-			return "", formatCommandError("docker network connect", stderr, err)
+			return "", docker.FormatCommandError("docker network connect", stderr, err)
 		}
 
 		return fmt.Sprintf("connected %s to %s", target, network), ""
 	case DisconnectNetworkAction:
-		_, stderr, err := runDocker("network", "disconnect", network, target)
+		_, stderr, err := docker.RunDocker("network", "disconnect", network, target)
 		if err != nil {
-			return "", formatCommandError("docker network disconnect", stderr, err)
+			return "", docker.FormatCommandError("docker network disconnect", stderr, err)
 		}
 
 		return fmt.Sprintf("disconnected %s from %s", target, network), ""

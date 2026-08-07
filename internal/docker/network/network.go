@@ -1,4 +1,4 @@
-package docker
+package network
 
 import (
 	"encoding/json"
@@ -6,13 +6,14 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, string) {
-	stdout, stderr, err := runDocker("network", "inspect", network)
+	stdout, stderr, err := docker.RunDocker("network", "inspect", network)
 	if err != nil {
-		return types.NetworkDetails{}, formatCommandError("docker network inspect", stderr, err)
+		return types.NetworkDetails{}, docker.FormatCommandError("docker network inspect", stderr, err)
 	}
 
 	var inspections []struct {
@@ -53,17 +54,17 @@ func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, strin
 
 	inspection := inspections[0]
 	details := types.NetworkDetails{
-		ID:         shortContainerID(inspection.ID),
+		ID:         docker.ShortContainerID(inspection.ID),
 		Name:       inspection.Name,
-		Driver:     fallbackSystemField(inspection.Driver),
-		Scope:      fallbackSystemField(inspection.Scope),
-		CreatedAt:  formatCreatedAt(inspection.Created),
+		Driver:     docker.FallbackSystemField(inspection.Driver),
+		Scope:      docker.FallbackSystemField(inspection.Scope),
+		CreatedAt:  docker.FormatCreatedAt(inspection.Created),
 		Internal:   inspection.Internal,
 		Attachable: inspection.Attachable,
 		Ingress:    inspection.Ingress,
 		EnableIPv6: inspection.EnableIPv6,
-		Labels:     sortedLabelPairs(inspection.Labels),
-		Options:    sortedLabelPairs(inspection.Options),
+		Labels:     docker.SortedLabelPairs(inspection.Labels),
+		Options:    docker.SortedLabelPairs(inspection.Options),
 	}
 
 	for _, cfg := range inspection.IPAM.Config {
@@ -117,12 +118,4 @@ func (s *Service) RunNetworkInspect(network string) (types.NetworkDetails, strin
 	details.Peers = peerLines
 
 	return details, ""
-}
-
-func trimCIDR(value string) string {
-	value = strings.TrimSpace(value)
-	if idx := strings.Index(value, "/"); idx >= 0 {
-		return value[:idx]
-	}
-	return value
 }

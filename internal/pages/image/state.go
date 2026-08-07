@@ -1,7 +1,7 @@
 package image
 
 import (
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/docker/image"
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
@@ -34,6 +34,6 @@ type SearchState struct {
 
 type PromptState struct {
 	Active bool
-	Action docker.ImageAction
+	Action image.ImageAction
 	Value  string
 }
