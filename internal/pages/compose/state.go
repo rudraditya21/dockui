@@ -1,6 +1,6 @@
 package compose
 
-import "github.com/rudraditya21/dockui/internal/docker"
+import "github.com/rudraditya21/dockui/internal/types"
 
 type State struct {
 	Selected         int
@@ -13,7 +13,7 @@ type State struct {
 	DetailsScroll    int
 	DetailsSection   int
 	DetailsCollapsed map[string]bool
-	Details          docker.ComposeDetails
+	Details          types.ComposeDetails
 	LogsOpen         bool
 	LogsProject      string
 	LogsOutput       string

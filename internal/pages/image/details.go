@@ -7,10 +7,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderInspect(width, height int, selected docker.Image, state State) string {
+func RenderInspect(width, height int, selected types.Image, state State) string {
 	sections := InspectSections(state.Inspect)
 	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
 	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
@@ -18,7 +18,7 @@ func RenderInspect(width, height int, selected docker.Image, state State) string
 	return components.RenderDetailLines("Image Inspect", meta, width, height, state.InspectScroll, lines)
 }
 
-func RenderHistory(width, height int, selected docker.Image, state State) string {
+func RenderHistory(width, height int, selected types.Image, state State) string {
 	lines := imageHistoryLines(state.History)
 	innerWidth := components.MaxInt(12, width-4)
 	visible := components.MaxInt(6, height-8)
@@ -52,7 +52,7 @@ func RenderHistory(width, height int, selected docker.Image, state State) string
 	return components.TrimBlock(content.String(), height)
 }
 
-func imageInspectMeta(selected docker.Image, sections []components.DetailSection, section, start, end, total int) string {
+func imageInspectMeta(selected types.Image, sections []components.DetailSection, section, start, end, total int) string {
 	rangeText := "no details"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
@@ -66,7 +66,7 @@ func imageInspectMeta(selected docker.Image, sections []components.DetailSection
 	)
 }
 
-func imageHistoryMeta(selected docker.Image, start, end, total int) string {
+func imageHistoryMeta(selected types.Image, start, end, total int) string {
 	rangeText := "no history"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)
@@ -74,7 +74,7 @@ func imageHistoryMeta(selected docker.Image, start, end, total int) string {
 	return fmt.Sprintf("%s | id=%s | [w] up [s] down [h] reload [esc] close | %s", imageLabel(selected), shortID(selected.ID), rangeText)
 }
 
-func InspectSections(details docker.ImageDetails) []components.DetailSection {
+func InspectSections(details types.ImageDetails) []components.DetailSection {
 	return []components.DetailSection{
 		{
 			Key:   "overview",
@@ -102,7 +102,7 @@ func InspectSections(details docker.ImageDetails) []components.DetailSection {
 	}
 }
 
-func imageHistoryLines(history []docker.ImageHistoryEntry) []string {
+func imageHistoryLines(history []types.ImageHistoryEntry) []string {
 	if len(history) == 0 {
 		return []string{"No history entries available."}
 	}

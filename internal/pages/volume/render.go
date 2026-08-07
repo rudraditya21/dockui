@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, state State, volumeError string) string {
+func Render(width, height int, snapshot types.Snapshot, state State, volumeError string) string {
 	var b strings.Builder
 	innerWidth := components.MaxInt(24, width-4)
 	markedCount := len(state.Marked)

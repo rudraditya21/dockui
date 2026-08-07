@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func Render(width, height int, snapshot docker.Snapshot, state State) string {
+func Render(width, height int, snapshot types.Snapshot, state State) string {
 	containers := FilteredContainers(snapshot.Containers, state)
 	markedCount := len(state.Marked)
 

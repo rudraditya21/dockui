@@ -7,10 +7,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderLogs(width, height int, selected docker.Project, state State) string {
+func RenderLogs(width, height int, selected types.Project, state State) string {
 	logLines := composeLogLines(state.LogsOutput)
 	innerWidth := components.MaxInt(12, width-4)
 	visible := components.MaxInt(6, height-8)
@@ -76,7 +76,7 @@ func composeLogWindow(total, offset, visible int) (int, int) {
 	return start, start + visible
 }
 
-func composeLogsMeta(selected docker.Project, logStart, logEnd, total int, state State) string {
+func composeLogsMeta(selected types.Project, logStart, logEnd, total int, state State) string {
 	rangeText := "no output"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", logStart+1, logEnd, total)

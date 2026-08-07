@@ -3,16 +3,16 @@ package image
 import (
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func FilteredImages(images []docker.Image, state State) []docker.Image {
+func FilteredImages(images []types.Image, state State) []types.Image {
 	query := strings.ToLower(strings.TrimSpace(state.Search.Query))
 	if query == "" {
 		return images
 	}
 
-	filtered := make([]docker.Image, 0, len(images))
+	filtered := make([]types.Image, 0, len(images))
 	for _, image := range images {
 		if matchesQuery(image, query) {
 			filtered = append(filtered, image)
@@ -30,7 +30,7 @@ func FilterSummary(state State) string {
 	return "Search: none"
 }
 
-func matchesQuery(image docker.Image, query string) bool {
+func matchesQuery(image types.Image, query string) bool {
 	fields := []string{
 		image.Repository,
 		image.Tag,

@@ -1,6 +1,9 @@
 package network
 
-import "github.com/rudraditya21/dockui/internal/docker"
+import (
+	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
+)
 
 type State struct {
 	Selected         int
@@ -13,7 +16,7 @@ type State struct {
 	InspectScroll    int
 	InspectSection   int
 	InspectCollapsed map[string]bool
-	Details          docker.NetworkDetails
+	Details          types.NetworkDetails
 	Search           SearchState
 	TypeFilter       string
 	SortMode         string

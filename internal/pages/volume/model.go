@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func FilteredVolumes(volumes []docker.Volume, state State) []docker.Volume {
-	filtered := make([]docker.Volume, 0, len(volumes))
+func FilteredVolumes(volumes []types.Volume, state State) []types.Volume {
+	filtered := make([]types.Volume, 0, len(volumes))
 	query := strings.ToLower(strings.TrimSpace(state.Search.Query))
 	scopeFilter := strings.TrimSpace(state.ScopeFilter)
 
@@ -59,7 +59,7 @@ func NextSortMode(current string) string {
 	return order[(index+1)%len(order)]
 }
 
-func NextScopeFilter(current string, volumes []docker.Volume) string {
+func NextScopeFilter(current string, volumes []types.Volume) string {
 	options := []string{""}
 	options = append(options, volumeScopes(volumes)...)
 
@@ -71,7 +71,7 @@ func NextScopeFilter(current string, volumes []docker.Volume) string {
 	return options[(index+1)%len(options)]
 }
 
-func matchesVolumeQuery(volume docker.Volume, query string) bool {
+func matchesVolumeQuery(volume types.Volume, query string) bool {
 	values := []string{
 		volume.Name,
 		volume.Driver,
@@ -92,7 +92,7 @@ func matchesVolumeQuery(volume docker.Volume, query string) bool {
 	return false
 }
 
-func volumeScopes(volumes []docker.Volume) []string {
+func volumeScopes(volumes []types.Volume) []string {
 	set := make(map[string]struct{})
 	for _, volume := range volumes {
 		scope := strings.TrimSpace(volume.Scope)
@@ -110,7 +110,7 @@ func volumeScopes(volumes []docker.Volume) []string {
 	return scopes
 }
 
-func sortVolumes(volumes []docker.Volume, mode string) {
+func sortVolumes(volumes []types.Volume, mode string) {
 	sort.SliceStable(volumes, func(i, j int) bool {
 		left := volumes[i]
 		right := volumes[j]

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
 func firstError(primary, fallback string) string {
@@ -16,7 +16,7 @@ func firstError(primary, fallback string) string {
 	return strings.TrimSpace(fallback)
 }
 
-func disconnected(snapshot docker.Snapshot) bool {
+func disconnected(snapshot types.Snapshot) bool {
 	return !snapshot.Info.Connected && strings.TrimSpace(snapshot.Errors.General) != ""
 }
 
@@ -25,7 +25,7 @@ func collectionPageState(
 	resourceLabel string,
 	width int,
 	state State,
-	snapshot docker.Snapshot,
+	snapshot types.Snapshot,
 	itemCount int,
 	pageErr string,
 ) (string, bool) {

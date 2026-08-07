@@ -7,10 +7,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderLogs(width, height int, selected docker.Container, state State) string {
+func RenderLogs(width, height int, selected types.Container, state State) string {
 	logLines := filteredLogLines(state)
 
 	innerWidth := components.MaxInt(12, width-4)
@@ -78,7 +78,7 @@ func truncateLine(value string, width int) string {
 	return string(runes[:width-1]) + "…"
 }
 
-func logsMeta(selected docker.Container, logStart, logEnd, total int, state State) string {
+func logsMeta(selected types.Container, logStart, logEnd, total int, state State) string {
 	rangeText := "no output"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", logStart+1, logEnd, total)

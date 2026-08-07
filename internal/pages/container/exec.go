@@ -7,10 +7,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/rudraditya21/dockui/internal/components"
-	"github.com/rudraditya21/dockui/internal/docker"
+	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func RenderExec(width, height int, selected docker.Container, state State) string {
+func RenderExec(width, height int, selected types.Container, state State) string {
 	lines := execLines(state.ExecOutput)
 	innerWidth := components.MaxInt(12, width-4)
 	visible := components.MaxInt(6, height-8)
@@ -87,7 +87,7 @@ func execWindow(total, offset, visible int) (int, int) {
 	return start, start + visible
 }
 
-func execMeta(selected docker.Container, start, end, total int, state State) string {
+func execMeta(selected types.Container, start, end, total int, state State) string {
 	rangeText := "no output"
 	if total > 0 {
 		rangeText = fmt.Sprintf("%d-%d/%d", start+1, end, total)

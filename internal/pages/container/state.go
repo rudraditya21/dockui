@@ -1,6 +1,6 @@
 package container
 
-import "github.com/rudraditya21/dockui/internal/docker"
+import "github.com/rudraditya21/dockui/internal/types"
 
 type State struct {
 	Selected          int
@@ -13,7 +13,7 @@ type State struct {
 	DetailsOpen       bool
 	DetailsContainer  string
 	DetailsScroll     int
-	Details           docker.ContainerDetails
+	Details           types.ContainerDetails
 	ExecPrompt        PromptState
 	ExecOpen          bool
 	ExecContainer     string
