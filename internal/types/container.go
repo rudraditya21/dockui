@@ -52,3 +52,17 @@ type ContainerLogsOptions struct {
 	Tail       int
 	Timestamps bool
 }
+
+type ContainerInspect struct {
+	CreatedUnix int64
+	PID         int
+	Networks    string
+}
+
+type ContainerStat struct {
+	CPU           string
+	Memory        string
+	MemoryPercent string
+	DiskIO        string
+	NetworkIO     string
+}
