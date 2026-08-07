@@ -160,8 +160,8 @@ func (m *Model) runVolumeAction(action volume.VolumeAction) tea.Cmd {
 		return nil
 	}
 
-	volume := m.selectedVolume()
-	if volume == nil {
+	selected := m.selectedVolume()
+	if selected == nil {
 		m.setVolumeActionError("no volume selected")
 		return nil
 	}
@@ -172,7 +172,7 @@ func (m *Model) runVolumeAction(action volume.VolumeAction) tea.Cmd {
 	m.Pages.Volumes.LastError = ""
 	m.clearVolumeInspect()
 
-	return volume.RunVolumeAction(m.Docker, volume.Name, action)
+	return volume.RunVolumeAction(m.Docker, selected.Name, action)
 }
 
 func (m *Model) runVolumeInspect() tea.Cmd {
@@ -180,8 +180,8 @@ func (m *Model) runVolumeInspect() tea.Cmd {
 		return nil
 	}
 
-	volume := m.selectedVolume()
-	if volume == nil {
+	selected := m.selectedVolume()
+	if selected == nil {
 		m.setVolumeActionError("no volume selected")
 		return nil
 	}
@@ -191,7 +191,7 @@ func (m *Model) runVolumeInspect() tea.Cmd {
 	m.Pages.Volumes.LastAction = ""
 	m.Pages.Volumes.LastError = ""
 
-	return volume.RunVolumeInspect(m.Docker, volume.Name)
+	return volume.RunVolumeInspect(m.Docker, selected.Name)
 }
 
 func (m *Model) runMarkedVolumeAction(action volume.VolumeAction) tea.Cmd {

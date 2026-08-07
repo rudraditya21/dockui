@@ -324,8 +324,8 @@ func (m *Model) runContainerAction(action container.ContainerAction) tea.Cmd {
 		return nil
 	}
 
-	container := m.selectedContainer()
-	if container == nil {
+	selected := m.selectedContainer()
+	if selected == nil {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
@@ -337,7 +337,7 @@ func (m *Model) runContainerAction(action container.ContainerAction) tea.Cmd {
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 	m.clearContainerExec()
 
-	return container.RunContainerAction(m.Docker, container.Name, action)
+	return container.RunContainerAction(m.Docker, selected.Name, action)
 }
 
 func (m *Model) runContainerLogs() tea.Cmd {
@@ -345,12 +345,12 @@ func (m *Model) runContainerLogs() tea.Cmd {
 		return nil
 	}
 
-	container := m.selectedContainer()
-	if container == nil {
+	selected := m.selectedContainer()
+	if selected == nil {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
-	if container.State != "running" {
+	if selected.State != "running" {
 		m.setContainerActionError("logs require a running container")
 		return nil
 	}
@@ -363,7 +363,7 @@ func (m *Model) runContainerLogs() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return container.RunContainerLogs(m.Docker, container.Name, containerpage.LogsOptions(m.Pages.Containers))
+	return container.RunContainerLogs(m.Docker, selected.Name, containerpage.LogsOptions(m.Pages.Containers))
 }
 
 func (m *Model) runContainerInspect() tea.Cmd {
@@ -371,8 +371,8 @@ func (m *Model) runContainerInspect() tea.Cmd {
 		return nil
 	}
 
-	container := m.selectedContainer()
-	if container == nil {
+	selected := m.selectedContainer()
+	if selected == nil {
 		m.setContainerActionError("no container selected")
 		return nil
 	}
@@ -385,7 +385,7 @@ func (m *Model) runContainerInspect() tea.Cmd {
 	m.clearContainerExec()
 	m.Pages.Containers.ExecPrompt = containerpage.PromptState{}
 
-	return container.RunContainerInspect(m.Docker, container.Name)
+	return container.RunContainerInspect(m.Docker, selected.Name)
 }
 
 func (m *Model) runContainerExec(command string) tea.Cmd {
