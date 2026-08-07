@@ -1,4 +1,4 @@
-package docker
+package system
 
 import (
 	"encoding/json"
@@ -9,41 +9,55 @@ import (
 	"github.com/rudraditya21/dockui/internal/types"
 )
 
-func (s *Service) featureStatuses() (types.FeatureStatus, types.FeatureStatus) {
+type Service struct{}
+
+func NewService() *Service {
+	return &Service{}
+}
+
+func (s *Service) FeatureStatuses() (types.FeatureStatus, types.FeatureStatus) {
 	return s.buildxStatus(), s.composeStatus()
 }
 
-func (s *Service) buildxStatus() types.FeatureStatus {
-	stdout, stderr, err := shared.RunDocker("buildx", "version")
+func (s *Service) Info() (types.Info, string) {
+	stdout, stderr, err := shared.RunDocker("version", "--format", "{{json .}}")
+	if strings.TrimSpace(stdout) == "" {
+		return types.Info{}, shared.FormatCommandError("docker version", stderr, err)
+	}
+
+	var result struct {
+		Client struct {
+			Version string `json:"Version"`
+			Context string `json:"Context"`
+		} `json:"Client"`
+		Server *struct {
+			Version string `json:"Version"`
+		} `json:"Server"`
+	}
+
+	if parseErr := json.Unmarshal([]byte(stdout), &result); parseErr != nil {
+		return types.Info{}, fmt.Sprintf("parse docker version output: %v", parseErr)
+	}
+
+	info := types.Info{
+		Context:       result.Client.Context,
+		ClientVersion: result.Client.Version,
+	}
+
+	if result.Server != nil {
+		info.Connected = true
+		info.ServerVersion = result.Server.Version
+		return info, ""
+	}
+
 	if err != nil {
-		return types.FeatureStatus{Error: shared.FormatCommandError("docker buildx version", stderr, err)}
+		return info, shared.FormatCommandError("docker daemon unavailable", stderr, err)
 	}
 
-	version := strings.TrimSpace(stdout)
-	fields := strings.Fields(version)
-	if len(fields) >= 2 && strings.HasPrefix(fields[1], "v") {
-		version = fields[1]
-	}
-
-	return types.FeatureStatus{
-		Available: true,
-		Version:   version,
-	}
+	return info, "docker daemon unavailable"
 }
 
-func (s *Service) composeStatus() types.FeatureStatus {
-	stdout, stderr, err := shared.RunDocker("compose", "version", "--short")
-	if err != nil {
-		return types.FeatureStatus{Error: shared.FormatCommandError("docker compose version", stderr, err)}
-	}
-
-	return types.FeatureStatus{
-		Available: true,
-		Version:   strings.TrimSpace(stdout),
-	}
-}
-
-func (s *Service) system() (types.System, string) {
+func (s *Service) Details() (types.System, string) {
 	stdout, stderr, err := shared.RunDocker("info", "--format", "{{json .}}")
 	if strings.TrimSpace(stdout) == "" {
 		return types.System{}, shared.FormatCommandError("docker info", stderr, err)
@@ -106,7 +120,7 @@ func (s *Service) system() (types.System, string) {
 	return system, ""
 }
 
-func (s *Service) diskUsage() ([]types.DiskUsage, string) {
+func (s *Service) DiskUsage() ([]types.DiskUsage, string) {
 	type usageRow struct {
 		Type        string `json:"Type"`
 		TotalCount  string `json:"TotalCount"`
@@ -132,4 +146,34 @@ func (s *Service) diskUsage() ([]types.DiskUsage, string) {
 	}
 
 	return usage, ""
+}
+
+func (s *Service) buildxStatus() types.FeatureStatus {
+	stdout, stderr, err := shared.RunDocker("buildx", "version")
+	if err != nil {
+		return types.FeatureStatus{Error: shared.FormatCommandError("docker buildx version", stderr, err)}
+	}
+
+	version := strings.TrimSpace(stdout)
+	fields := strings.Fields(version)
+	if len(fields) >= 2 && strings.HasPrefix(fields[1], "v") {
+		version = fields[1]
+	}
+
+	return types.FeatureStatus{
+		Available: true,
+		Version:   version,
+	}
+}
+
+func (s *Service) composeStatus() types.FeatureStatus {
+	stdout, stderr, err := shared.RunDocker("compose", "version", "--short")
+	if err != nil {
+		return types.FeatureStatus{Error: shared.FormatCommandError("docker compose version", stderr, err)}
+	}
+
+	return types.FeatureStatus{
+		Available: true,
+		Version:   strings.TrimSpace(stdout),
+	}
 }
