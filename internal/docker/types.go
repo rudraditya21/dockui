@@ -18,15 +18,6 @@ const (
 	RemoveVolumeAction  VolumeAction = "remove"
 )
 
-type CleanupAction string
-
-const (
-	PruneStoppedContainersAction CleanupAction = "prune-stopped-containers"
-	PruneUnusedVolumesAction     CleanupAction = "prune-unused-volumes"
-	PruneUnusedNetworksAction    CleanupAction = "prune-unused-networks"
-	PruneBuildCacheAction        CleanupAction = "prune-build-cache"
-)
-
 type NetworkAction string
 
 const (
