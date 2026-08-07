@@ -21,7 +21,7 @@ func (s *Service) RunComposeAction(project types.Project, action ComposeAction) 
 	case PullComposeAction:
 		return runComposeMutation(project, "pull")
 	case LogsComposeAction:
-		return s.RunComposeLogs(project, ComposeLogsOptions{Tail: 200})
+		return s.RunComposeLogs(project, types.ComposeLogsOptions{Tail: 200})
 	case InspectComposeAction:
 		details, err := s.RunComposeInspect(project)
 		if err != "" {
@@ -33,7 +33,7 @@ func (s *Service) RunComposeAction(project types.Project, action ComposeAction) 
 	}
 }
 
-func (s *Service) RunComposeLogs(project types.Project, options ComposeLogsOptions) (string, string) {
+func (s *Service) RunComposeLogs(project types.Project, options types.ComposeLogsOptions) (string, string) {
 	args := []string{"logs", "--tail", fmt.Sprintf("%d", normalizeTail(options.Tail)), "--no-color"}
 
 	stdout, stderr, err := runComposeProject(project, args...)

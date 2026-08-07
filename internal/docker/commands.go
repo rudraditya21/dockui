@@ -24,7 +24,7 @@ type ContainerActionMsg struct {
 	Targets   []string
 	Output    string
 	Err       string
-	Logs      ContainerLogsOptions
+	Logs      types.ContainerLogsOptions
 	Command   string
 	Details   *types.ContainerDetails
 }

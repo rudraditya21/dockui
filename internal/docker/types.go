@@ -1,22 +1,5 @@
 package docker
 
-type ContainerAction string
-
-const (
-	StartContainerAction   ContainerAction = "start"
-	StopContainerAction    ContainerAction = "stop"
-	RestartContainerAction ContainerAction = "restart"
-	RemoveContainerAction  ContainerAction = "remove"
-	LogsContainerAction    ContainerAction = "logs"
-	InspectContainerAction ContainerAction = "inspect"
-	ExecContainerAction    ContainerAction = "exec"
-)
-
-type ContainerLogsOptions struct {
-	Tail       int
-	Timestamps bool
-}
-
 type ImageAction string
 
 const (
@@ -64,7 +47,3 @@ const (
 	PullComposeAction    ComposeAction = "pull"
 	InspectComposeAction ComposeAction = "inspect"
 )
-
-type ComposeLogsOptions struct {
-	Tail int
-}
