@@ -1,6 +1,12 @@
 package app
 
 import (
+	appcompose "github.com/rudraditya21/dockui/internal/app/compose"
+	appcontainer "github.com/rudraditya21/dockui/internal/app/container"
+	appimage "github.com/rudraditya21/dockui/internal/app/image"
+	appnetwork "github.com/rudraditya21/dockui/internal/app/network"
+	appsystem "github.com/rudraditya21/dockui/internal/app/system"
+	appvolume "github.com/rudraditya21/dockui/internal/app/volume"
 	"github.com/rudraditya21/dockui/internal/pages"
 	"github.com/rudraditya21/dockui/internal/utils"
 )
@@ -112,7 +118,7 @@ func networkFooterHelp(m Model) string {
 	if m.Pages.Networks.PendingRemove {
 		return "↑/↓ Pages | y Confirm remove | esc Cancel | q Quit"
 	}
-	if m.selectedNetworkIsSystem() {
+	if appnetwork.SelectedIsSystem(m.Snapshot, &m.Pages.Networks) {
 		return "↑/↓ Pages | j/k Select | / Search | f Type filter | o Sort | n Create | i Inspect | q Quit"
 	}
 
@@ -148,7 +154,7 @@ func containerFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Containers.Busy,
 		"Running container action",
-		m.selectedContainerStatusTarget(),
+		appcontainer.StatusTarget(m.Snapshot, &m.Pages.Containers),
 		m.Pages.Containers.LastError,
 		m.Pages.Containers.LastAction,
 	)
@@ -158,7 +164,7 @@ func imageFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Images.Busy,
 		"Running image action",
-		m.selectedImageStatusTarget(),
+		appimage.StatusTarget(m.Snapshot, &m.Pages.Images),
 		m.Pages.Images.LastError,
 		m.Pages.Images.LastAction,
 	)
@@ -168,7 +174,7 @@ func volumeFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Volumes.Busy,
 		"Running volume action",
-		m.selectedVolumeStatusTarget(),
+		appvolume.StatusTarget(m.Snapshot, &m.Pages.Volumes),
 		m.Pages.Volumes.LastError,
 		m.Pages.Volumes.LastAction,
 	)
@@ -178,7 +184,7 @@ func networkFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Networks.Busy,
 		"Running network action",
-		selectedNetworkName(m),
+		appnetwork.SelectedName(m.Snapshot, &m.Pages.Networks),
 		m.Pages.Networks.LastError,
 		m.Pages.Networks.LastAction,
 	)
@@ -188,7 +194,7 @@ func composeFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.Compose.Busy,
 		"Running compose action",
-		selectedProjectName(m),
+		appcompose.SelectedName(m.Snapshot, &m.Pages.Compose),
 		m.Pages.Compose.LastError,
 		m.Pages.Compose.LastAction,
 	)
@@ -198,7 +204,7 @@ func systemFooterStatus(m Model) string {
 	return statusLine(
 		m.Pages.System.Busy,
 		"Running cleanup",
-		m.selectedSystemCleanupName(),
+		appsystem.SelectedCleanupName(m.Snapshot, &m.Pages.System),
 		m.Pages.System.LastError,
 		m.Pages.System.LastAction,
 	)

@@ -3,6 +3,7 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	appcontainer "github.com/rudraditya21/dockui/internal/app/container"
 	"github.com/rudraditya21/dockui/internal/constants"
 	"github.com/rudraditya21/dockui/internal/docker"
 	"github.com/rudraditya21/dockui/internal/docker/compose"
@@ -15,7 +16,6 @@ import (
 )
 
 func (m Model) Init() tea.Cmd {
-
 	return tea.Batch(
 		docker.Fetch(m.Docker),
 		docker.Tick(
@@ -36,9 +36,7 @@ func (m Model) Init() tea.Cmd {
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-
 	switch msg := msg.(type) {
-
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
@@ -55,7 +53,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case container.ContainerStatsMsg:
 		if msg.Err == "" {
-			m.applyLiveContainerStats(msg.Stats)
+			appcontainer.ApplyLiveStats(&m.Snapshot, msg.Stats)
 		}
 
 		return m, container.TickContainerStats(
@@ -137,7 +135,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		switch msg.String() {
-
 		case "ctrl+c", "q":
 			return m, tea.Quit
 
