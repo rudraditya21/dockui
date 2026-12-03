@@ -56,8 +56,14 @@ func HandleKey(state *settingspage.State, snapshot types.Snapshot, service *dock
 }
 
 func ClampState(state *settingspage.State, snapshot types.Snapshot) {
-	count := len(settingspage.CleanupItems(snapshot))
-	state.Selected = appshared.ClampSelection(state.Selected, count)
+	items := settingspage.CleanupItems(snapshot)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		items,
+		func(item settingspage.CleanupItem) string { return string(item.Action) },
+	)
+	count := len(items)
 	if count == 0 || !snapshot.Info.Connected {
 		state.PendingAction = ""
 	}
@@ -108,8 +114,13 @@ func setActionError(state *settingspage.State, message string) {
 }
 
 func moveSelection(state *settingspage.State, snapshot types.Snapshot, delta int) {
-	count := len(settingspage.CleanupItems(snapshot))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	items := settingspage.CleanupItems(snapshot)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(items), delta),
+		"",
+		items,
+		func(item settingspage.CleanupItem) string { return string(item.Action) },
+	)
 	state.PendingAction = ""
 }
 

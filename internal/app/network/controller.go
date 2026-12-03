@@ -132,8 +132,13 @@ func HandleKey(state *networkpage.State, snapshot types.Snapshot, service *docke
 
 func ClampState(state *networkpage.State, snapshot types.Snapshot) {
 	networks := networkpage.FilteredNetworks(snapshot.Networks, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		networks,
+		networkSelectionIdentity,
+	)
 	count := len(networks)
-	state.Selected = appshared.ClampSelection(state.Selected, count)
 	if count == 0 {
 		state.PendingRemove = false
 		if state.InspectOpen {
@@ -250,10 +255,22 @@ func handlePromptInput(state *networkpage.State, snapshot types.Snapshot, servic
 }
 
 func moveSelection(state *networkpage.State, snapshot types.Snapshot, delta int) {
-	count := len(networkpage.FilteredNetworks(snapshot.Networks, *state))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	networks := networkpage.FilteredNetworks(snapshot.Networks, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(networks), delta),
+		"",
+		networks,
+		networkSelectionIdentity,
+	)
 	state.PendingRemove = false
 	clearInspect(state)
+}
+
+func networkSelectionIdentity(item types.Network) string {
+	if item.ID != "" {
+		return item.ID
+	}
+	return item.Name
 }
 
 func runAction(state *networkpage.State, snapshot types.Snapshot, service *docker.Service, action dockernetwork.NetworkAction, target string) tea.Cmd {

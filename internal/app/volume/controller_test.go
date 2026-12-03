@@ -15,13 +15,30 @@ func TestVolumeRemovalRequiresConfirmation(t *testing.T) {
 	service := docker.NewService()
 
 	cmd, handled := HandleKey(&state, snapshot, service, runeKey("d"))
-	if !handled || cmd != nil || !state.PendingRemove || state.Busy {
-		t.Fatalf("remove request: handled=%v cmd=%v pending=%v busy=%v", handled, cmd != nil, state.PendingRemove, state.Busy)
+	if !handled || cmd != nil || !state.PendingRemove || state.Busy || state.SelectedIdentity != "db-data" {
+		t.Fatalf("remove request: handled=%v cmd=%v pending=%v busy=%v selection=%q", handled, cmd != nil, state.PendingRemove, state.Busy, state.SelectedIdentity)
 	}
 
 	cmd, handled = HandleKey(&state, snapshot, service, runeKey("y"))
 	if !handled || cmd == nil || state.PendingRemove || !state.Busy {
 		t.Fatalf("confirm: handled=%v cmd=%v pending=%v busy=%v", handled, cmd != nil, state.PendingRemove, state.Busy)
+	}
+}
+
+func TestClampStatePreservesVolumeNameSelectionAndMarks(t *testing.T) {
+	state := volumepage.State{
+		Selected:         1,
+		SelectedIdentity: "web-data",
+		Marked:           map[string]bool{"api-data": true},
+	}
+	snapshot := types.Snapshot{Volumes: []types.Volume{{Name: "web-data"}, {Name: "api-data"}}}
+
+	ClampState(&state, snapshot)
+	if state.Selected != 0 || state.SelectedIdentity != "web-data" {
+		t.Fatalf("selection = (%d, %q), want web-data at index 0", state.Selected, state.SelectedIdentity)
+	}
+	if !state.Marked["api-data"] {
+		t.Fatalf("volume name mark was lost: %#v", state.Marked)
 	}
 }
 

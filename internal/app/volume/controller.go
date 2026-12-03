@@ -127,8 +127,13 @@ func ClampState(state *volumepage.State, snapshot types.Snapshot) {
 	})
 
 	volumes := volumepage.FilteredVolumes(snapshot.Volumes, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		volumes,
+		func(item types.Volume) string { return item.Name },
+	)
 	count := len(volumes)
-	state.Selected = appshared.ClampSelection(state.Selected, count)
 	if count == 0 {
 		state.PendingRemove = false
 		clearInspect(state)
@@ -221,8 +226,13 @@ func handleSearchInput(state *volumepage.State, snapshot types.Snapshot, msg tea
 }
 
 func moveSelection(state *volumepage.State, snapshot types.Snapshot, delta int) {
-	count := len(volumepage.FilteredVolumes(snapshot.Volumes, *state))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	volumes := volumepage.FilteredVolumes(snapshot.Volumes, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(volumes), delta),
+		"",
+		volumes,
+		func(item types.Volume) string { return item.Name },
+	)
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	clearInspect(state)

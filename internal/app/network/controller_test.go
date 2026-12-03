@@ -15,8 +15,8 @@ func TestNetworkRemovalRequiresConfirmationAndProtectsSystemNetworks(t *testing.
 	state := networkpage.State{}
 
 	cmd, handled := HandleKey(&state, userNetwork, service, runeKey("d"))
-	if !handled || cmd != nil || !state.PendingRemove || state.Busy {
-		t.Fatalf("remove request: handled=%v cmd=%v pending=%v busy=%v", handled, cmd != nil, state.PendingRemove, state.Busy)
+	if !handled || cmd != nil || !state.PendingRemove || state.Busy || state.SelectedIdentity != "custom" {
+		t.Fatalf("remove request: handled=%v cmd=%v pending=%v busy=%v selection=%q", handled, cmd != nil, state.PendingRemove, state.Busy, state.SelectedIdentity)
 	}
 
 	cmd, handled = HandleKey(&state, userNetwork, service, runeKey("y"))
@@ -29,6 +29,19 @@ func TestNetworkRemovalRequiresConfirmationAndProtectsSystemNetworks(t *testing.
 	cmd, handled = HandleKey(&state, systemNetwork, service, runeKey("d"))
 	if !handled || cmd != nil || state.PendingRemove || state.Busy || state.LastError == "" {
 		t.Fatalf("system network remove: handled=%v cmd=%v pending=%v busy=%v error=%q", handled, cmd != nil, state.PendingRemove, state.Busy, state.LastError)
+	}
+}
+
+func TestClampStatePreservesNetworkIDSelection(t *testing.T) {
+	state := networkpage.State{Selected: 1, SelectedIdentity: "network-custom-id"}
+	snapshot := types.Snapshot{Networks: []types.Network{
+		{ID: "network-custom-id", Name: "custom"},
+		{ID: "network-bridge-id", Name: "bridge", Driver: "bridge"},
+	}}
+
+	ClampState(&state, snapshot)
+	if state.Selected != 0 || state.SelectedIdentity != "network-custom-id" {
+		t.Fatalf("selection = (%d, %q), want custom network by ID at index 0", state.Selected, state.SelectedIdentity)
 	}
 }
 

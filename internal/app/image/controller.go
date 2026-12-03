@@ -165,8 +165,14 @@ func ClampState(state *imagepage.State, snapshot types.Snapshot) {
 		return item.ID
 	})
 
-	count := len(imagepage.FilteredImages(snapshot.Images, *state))
-	state.Selected = appshared.ClampSelection(state.Selected, count)
+	images := imagepage.FilteredImages(snapshot.Images, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		images,
+		func(item types.Image) string { return item.ID },
+	)
+	count := len(images)
 	if count == 0 {
 		state.PendingRemove = false
 		clearInspect(state)
@@ -273,8 +279,13 @@ func handlePromptInput(state *imagepage.State, snapshot types.Snapshot, service 
 }
 
 func moveSelection(state *imagepage.State, snapshot types.Snapshot, delta int) {
-	count := len(imagepage.FilteredImages(snapshot.Images, *state))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	images := imagepage.FilteredImages(snapshot.Images, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(images), delta),
+		"",
+		images,
+		func(item types.Image) string { return item.ID },
+	)
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false

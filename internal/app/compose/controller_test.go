@@ -15,13 +15,23 @@ func TestComposeDownRequiresConfirmation(t *testing.T) {
 	service := docker.NewService()
 
 	cmd, handled := HandleKey(&state, snapshot, service, runeKey("d"))
-	if !handled || cmd != nil || !state.PendingDown || state.Busy {
-		t.Fatalf("down request: handled=%v cmd=%v pending=%v busy=%v", handled, cmd != nil, state.PendingDown, state.Busy)
+	if !handled || cmd != nil || !state.PendingDown || state.Busy || state.SelectedIdentity != "demo" {
+		t.Fatalf("down request: handled=%v cmd=%v pending=%v busy=%v selection=%q", handled, cmd != nil, state.PendingDown, state.Busy, state.SelectedIdentity)
 	}
 
 	cmd, handled = HandleKey(&state, snapshot, service, runeKey("y"))
 	if !handled || cmd == nil || state.PendingDown || !state.Busy {
 		t.Fatalf("confirm: handled=%v cmd=%v pending=%v busy=%v", handled, cmd != nil, state.PendingDown, state.Busy)
+	}
+}
+
+func TestClampStatePreservesComposeProjectNameSelection(t *testing.T) {
+	state := composepage.State{Selected: 1, SelectedIdentity: "web"}
+	snapshot := types.Snapshot{Projects: []types.Project{{Name: "web"}, {Name: "api"}}}
+
+	ClampState(&state, snapshot)
+	if state.Selected != 0 || state.SelectedIdentity != "web" {
+		t.Fatalf("selection = (%d, %q), want web project at index 0", state.Selected, state.SelectedIdentity)
 	}
 }
 

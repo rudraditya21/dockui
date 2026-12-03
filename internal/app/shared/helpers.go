@@ -29,6 +29,24 @@ func MoveSelection(selected, count, delta int) int {
 	return ClampSelection(selected+delta, count)
 }
 
+// ClampSelectionByKey keeps the selected item when list ordering changes and falls back to the nearest index when it disappears.
+func ClampSelectionByKey[T any](selected int, selectedKey string, items []T, keyFn func(T) string) (int, string) {
+	if len(items) == 0 {
+		return 0, ""
+	}
+
+	if selectedKey != "" {
+		for index, item := range items {
+			if keyFn(item) == selectedKey {
+				return index, selectedKey
+			}
+		}
+	}
+
+	selected = ClampSelection(selected, len(items))
+	return selected, keyFn(items[selected])
+}
+
 func SearchInputText(msg tea.KeyMsg) string {
 	if msg.Type == tea.KeySpace {
 		return " "

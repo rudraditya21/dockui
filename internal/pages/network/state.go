@@ -7,6 +7,7 @@ import (
 
 type State struct {
 	Selected         int
+	SelectedIdentity string
 	Busy             bool
 	PendingRemove    bool
 	LastAction       string

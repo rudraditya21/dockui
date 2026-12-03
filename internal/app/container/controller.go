@@ -225,8 +225,13 @@ func ClampState(state *containerpage.State, snapshot types.Snapshot) {
 	})
 
 	containers := containerpage.FilteredContainers(snapshot.Containers, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		containers,
+		containerSelectionIdentity,
+	)
 	count := len(containers)
-	state.Selected = appshared.ClampSelection(state.Selected, count)
 	if count == 0 {
 		state.PendingRemove = false
 		if len(state.Marked) == 0 {
@@ -451,14 +456,26 @@ func handleSearchInput(state *containerpage.State, snapshot types.Snapshot, msg 
 }
 
 func moveSelection(state *containerpage.State, snapshot types.Snapshot, delta int) {
-	count := len(containerpage.FilteredContainers(snapshot.Containers, *state))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	containers := containerpage.FilteredContainers(snapshot.Containers, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(containers), delta),
+		"",
+		containers,
+		containerSelectionIdentity,
+	)
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	clearLogs(state)
 	clearDetails(state)
 	clearExec(state)
 	state.ExecPrompt = containerpage.PromptState{}
+}
+
+func containerSelectionIdentity(item types.Container) string {
+	if item.ID != "" {
+		return item.ID
+	}
+	return item.Name
 }
 
 func runAction(state *containerpage.State, snapshot types.Snapshot, service *docker.Service, action dockercontainer.ContainerAction) tea.Cmd {

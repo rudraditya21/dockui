@@ -35,11 +35,31 @@ func TestListSelectionMovesWithinFilteredItems(t *testing.T) {
 	state := containerpage.State{}
 	snapshot := types.Snapshot{Containers: []types.Container{{Name: "api"}, {Name: "web"}}}
 
-	if _, handled := HandleKey(&state, snapshot, docker.NewService(), runeKey("j")); !handled || state.Selected != 1 {
-		t.Fatalf("down key: handled=%v selected=%d, want true and 1", handled, state.Selected)
+	if _, handled := HandleKey(&state, snapshot, docker.NewService(), runeKey("j")); !handled || state.Selected != 1 || state.SelectedIdentity != "web" {
+		t.Fatalf("down key: handled=%v selected=(%d, %q), want true and (1, web)", handled, state.Selected, state.SelectedIdentity)
 	}
 	if _, handled := HandleKey(&state, snapshot, docker.NewService(), runeKey("j")); !handled || state.Selected != 1 {
 		t.Fatalf("down at list end: handled=%v selected=%d, want true and 1", handled, state.Selected)
+	}
+}
+
+func TestClampStatePreservesContainerIDSelectionAndNameMarks(t *testing.T) {
+	state := containerpage.State{
+		Selected:         1,
+		SelectedIdentity: "container-web-id",
+		Marked:           map[string]bool{"api": true},
+	}
+	snapshot := types.Snapshot{Containers: []types.Container{
+		{ID: "container-web-id", Name: "web"},
+		{ID: "container-api-id", Name: "api"},
+	}}
+
+	ClampState(&state, snapshot)
+	if state.Selected != 0 || state.SelectedIdentity != "container-web-id" {
+		t.Fatalf("selection = (%d, %q), want web by container ID at index 0", state.Selected, state.SelectedIdentity)
+	}
+	if !state.Marked["api"] {
+		t.Fatalf("container name mark was lost: %#v", state.Marked)
 	}
 }
 

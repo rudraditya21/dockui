@@ -133,8 +133,13 @@ func HandleKey(state *composepage.State, snapshot types.Snapshot, service *docke
 
 func ClampState(state *composepage.State, snapshot types.Snapshot) {
 	projects := composepage.FilteredProjects(snapshot.Projects, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		state.Selected,
+		state.SelectedIdentity,
+		projects,
+		func(item types.Project) string { return item.Name },
+	)
 	count := len(projects)
-	state.Selected = appshared.ClampSelection(state.Selected, count)
 	if count == 0 {
 		state.PendingDown = false
 		if state.LogsOpen {
@@ -221,8 +226,13 @@ func handleSearchInput(state *composepage.State, snapshot types.Snapshot, msg te
 }
 
 func moveSelection(state *composepage.State, snapshot types.Snapshot, delta int) {
-	count := len(composepage.FilteredProjects(snapshot.Projects, *state))
-	state.Selected = appshared.MoveSelection(state.Selected, count, delta)
+	projects := composepage.FilteredProjects(snapshot.Projects, *state)
+	state.Selected, state.SelectedIdentity = appshared.ClampSelectionByKey(
+		appshared.MoveSelection(state.Selected, len(projects), delta),
+		"",
+		projects,
+		func(item types.Project) string { return item.Name },
+	)
 	state.PendingDown = false
 	clearLogs(state)
 	clearDetails(state)

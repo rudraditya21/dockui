@@ -49,6 +49,14 @@ func TestCleanupRequiresConfirmationAndCanBeCancelled(t *testing.T) {
 	}
 }
 
+func TestClampStateTracksCleanupActionIdentity(t *testing.T) {
+	state := settingspage.State{Selected: 1, SelectedIdentity: string(docker.PruneUnusedNetworksAction)}
+	ClampState(&state, types.Snapshot{})
+	if state.Selected != 2 || state.SelectedIdentity != string(docker.PruneUnusedNetworksAction) {
+		t.Fatalf("selection = (%d, %q), want unused-networks action at index 2", state.Selected, state.SelectedIdentity)
+	}
+}
+
 func runeKey(value string) tea.KeyMsg {
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(value)}
 }

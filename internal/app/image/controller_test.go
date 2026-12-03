@@ -45,6 +45,26 @@ func TestDestructiveImageActionsRequireConfirmation(t *testing.T) {
 	}
 }
 
+func TestClampStatePreservesImageIDSelectionAndMarks(t *testing.T) {
+	state := imagepage.State{
+		Selected:         1,
+		SelectedIdentity: "sha256:web",
+		Marked:           map[string]bool{"sha256:api": true},
+	}
+	snapshot := types.Snapshot{Images: []types.Image{
+		{ID: "sha256:web", Repository: "web"},
+		{ID: "sha256:api", Repository: "api"},
+	}}
+
+	ClampState(&state, snapshot)
+	if state.Selected != 0 || state.SelectedIdentity != "sha256:web" {
+		t.Fatalf("selection = (%d, %q), want web image by ID at index 0", state.Selected, state.SelectedIdentity)
+	}
+	if !state.Marked["sha256:api"] {
+		t.Fatalf("image ID mark was lost: %#v", state.Marked)
+	}
+}
+
 func runeKey(value string) tea.KeyMsg {
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(value)}
 }

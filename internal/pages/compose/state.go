@@ -4,6 +4,7 @@ import "github.com/rudraditya21/dockui/internal/types"
 
 type State struct {
 	Selected         int
+	SelectedIdentity string
 	Busy             bool
 	PendingDown      bool
 	LastAction       string

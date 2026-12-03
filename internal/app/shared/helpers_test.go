@@ -28,6 +28,34 @@ func TestSelectionHelpersClampAtListBoundaries(t *testing.T) {
 	}
 }
 
+func TestClampSelectionByKeyPreservesIdentityAcrossReordering(t *testing.T) {
+	type item struct {
+		id string
+	}
+
+	items := []item{{id: "second"}, {id: "first"}}
+	selected, key := ClampSelectionByKey(0, "first", items, func(value item) string {
+		return value.id
+	})
+	if selected != 1 || key != "first" {
+		t.Fatalf("selection = (%d, %q), want (1, %q)", selected, key, "first")
+	}
+
+	selected, key = ClampSelectionByKey(4, "missing", items, func(value item) string {
+		return value.id
+	})
+	if selected != 1 || key != "first" {
+		t.Fatalf("missing identity fallback = (%d, %q), want (1, %q)", selected, key, "first")
+	}
+
+	selected, key = ClampSelectionByKey(0, "first", nil, func(value item) string {
+		return value.id
+	})
+	if selected != 0 || key != "" {
+		t.Fatalf("empty list selection = (%d, %q), want (0, empty)", selected, key)
+	}
+}
+
 func TestMarkedItemsTogglePruneAndPreserveListOrder(t *testing.T) {
 	type item struct{ name string }
 	items := []item{{"first"}, {"second"}, {"third"}}
