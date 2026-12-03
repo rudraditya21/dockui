@@ -71,12 +71,7 @@ func renderNetworksPage(width, height int, snapshot types.Snapshot, state State)
 	}
 
 	if disconnected(snapshot) {
-		body := "Docker Desktop or the Docker daemon is not reachable in the current context."
-		if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
-			body += "\n\nLast error:\n" + err
-		}
-
-		return components.RenderStatePage("Networks", "Docker Unavailable", body, width)
+		return components.RenderStatePage("Networks", "Docker Unavailable", dockerUnavailableMessage(snapshot), width)
 	}
 
 	if strings.TrimSpace(networkError) != "" && len(snapshot.Networks) == 0 {
@@ -93,6 +88,22 @@ func renderNetworksPage(width, height int, snapshot types.Snapshot, state State)
 
 func renderComposePage(width, height int, snapshot types.Snapshot, state State) string {
 	projectError := firstError(snapshot.Errors.Projects, snapshot.Errors.General)
+	if !state.System.DockerLoaded || disconnected(snapshot) {
+		if view, handled := collectionPageState("Docker Compose", "Compose Projects", width, state, snapshot, len(snapshot.Projects), projectError); handled {
+			return view
+		}
+	}
+	if len(snapshot.Projects) == 0 && strings.TrimSpace(snapshot.Errors.Projects) != "" {
+		body := "Docker Compose projects could not be loaded."
+		if detail := strings.TrimSpace(snapshot.System.Compose.Error); detail != "" {
+			body += " Install or enable the Docker Compose v2 plugin; other Docker pages remain available without Compose."
+			body += "\n\nCompose status:\n" + detail
+		} else {
+			body += " Check that the Docker Compose v2 plugin is installed and inspect the error below. Other Docker pages remain available without Compose."
+		}
+		body += "\n\nLast error:\n" + strings.TrimSpace(snapshot.Errors.Projects)
+		return components.RenderStatePage("Docker Compose", "Compose Unavailable", body, width)
+	}
 	if view, handled := collectionPageState("Docker Compose", "Compose Projects", width, state, snapshot, len(snapshot.Projects), projectError); handled {
 		return view
 	}
@@ -111,12 +122,7 @@ func renderSettingsPage(width, height int, snapshot types.Snapshot, state State)
 	}
 
 	if disconnected(snapshot) {
-		body := "Docker Desktop or the Docker daemon is not reachable in the current context."
-		if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
-			body += "\n\nLast error:\n" + err
-		}
-
-		return components.RenderStatePage("System", "Docker Unavailable", body, width)
+		return components.RenderStatePage("System", "Docker Unavailable", dockerUnavailableMessage(snapshot), width)
 	}
 
 	return settingspage.Render(width, height, snapshot, state.System)

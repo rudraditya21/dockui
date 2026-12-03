@@ -57,8 +57,8 @@ func renderFeatures(system types.System, width int) string {
 	b.WriteString("Features\n")
 	b.WriteString(strings.Repeat("-", components.MinInt(width, 18)))
 	b.WriteString("\n")
-	b.WriteString(fmt.Sprintf("Buildx          : %s\n", featureStatusLabel(system.Buildx)))
-	b.WriteString(fmt.Sprintf("Compose         : %s\n", featureStatusLabel(system.Compose)))
+	b.WriteString(fmt.Sprintf("Buildx          : %s\n", featureStatusLabel("Buildx", system.Buildx)))
+	b.WriteString(fmt.Sprintf("Compose         : %s\n", featureStatusLabel("Compose", system.Compose)))
 	b.WriteString(fmt.Sprintf("Experimental    : %s\n", boolStatusLabel(system.Experimental, "enabled", "disabled")))
 
 	return components.TrimBlock(b.String(), 5)

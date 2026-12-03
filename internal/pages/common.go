@@ -20,6 +20,17 @@ func disconnected(snapshot types.Snapshot) bool {
 	return !snapshot.Info.Connected && strings.TrimSpace(snapshot.Errors.General) != ""
 }
 
+func dockerUnavailableMessage(snapshot types.Snapshot) string {
+	message := "DockUI cannot connect to Docker. Start Docker Desktop or the Docker daemon, then use `docker context show` to check the current context points to a reachable engine."
+	if strings.Contains(strings.ToLower(snapshot.Errors.General), "docker cli not found in path") {
+		message = "The Docker CLI was not found in PATH. Install Docker Desktop or the Docker CLI, ensure `docker` is on PATH, and restart DockUI."
+	}
+	if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
+		message += "\n\nLast error:\n" + err
+	}
+	return message
+}
+
 func collectionPageState(
 	title string,
 	resourceLabel string,
@@ -39,12 +50,7 @@ func collectionPageState(
 	}
 
 	if disconnected(snapshot) {
-		body := "Docker Desktop or the Docker daemon is not reachable in the current context."
-		if err := strings.TrimSpace(snapshot.Errors.General); err != "" {
-			body += "\n\nLast error:\n" + err
-		}
-
-		return components.RenderStatePage(title, "Docker Unavailable", body, width), true
+		return components.RenderStatePage(title, "Docker Unavailable", dockerUnavailableMessage(snapshot), width), true
 	}
 
 	if strings.TrimSpace(pageErr) != "" && itemCount == 0 {

@@ -65,8 +65,6 @@ func (s *Service) System() *systempkg.Service {
 func (s *Service) Snapshot() types.Snapshot {
 	snapshot := types.Snapshot{}
 
-	snapshot.System.Buildx, snapshot.System.Compose = s.systemService.FeatureStatuses()
-
 	info, infoErr := s.systemService.Info()
 	snapshot.Info = info
 
@@ -84,6 +82,8 @@ func (s *Service) Snapshot() types.Snapshot {
 
 		return snapshot
 	}
+
+	snapshot.System.Buildx, snapshot.System.Compose = s.systemService.FeatureStatuses()
 
 	system, err := s.systemService.Details()
 	system.Buildx = snapshot.System.Buildx

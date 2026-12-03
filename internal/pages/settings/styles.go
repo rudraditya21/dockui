@@ -8,7 +8,6 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/types"
-	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func renderWarnings(warnings []string, width int) string {
@@ -46,7 +45,7 @@ func engineStatusLabel(connected bool) string {
 		Render(" DISCONNECTED ")
 }
 
-func featureStatusLabel(feature types.FeatureStatus) string {
+func featureStatusLabel(name string, feature types.FeatureStatus) string {
 	if feature.Available {
 		version := components.FallbackText(feature.Version, "available")
 		return lipgloss.NewStyle().
@@ -61,7 +60,7 @@ func featureStatusLabel(feature types.FeatureStatus) string {
 			Foreground(lipgloss.Color("#FFF7ED")).
 			Background(lipgloss.Color("#B91C1C")).
 			Bold(true).
-			Render(" MISSING ") + " " + components.ClipLine(utils.SingleLine(feature.Error), 36)
+			Render(" MISSING ") + " " + featureUnavailableHint(name)
 	}
 
 	return lipgloss.NewStyle().
@@ -69,6 +68,16 @@ func featureStatusLabel(feature types.FeatureStatus) string {
 		Background(lipgloss.Color("#475569")).
 		Bold(true).
 		Render(" UNKNOWN ")
+}
+
+func featureUnavailableHint(name string) string {
+	message := "Install or enable the Docker " + name + " plugin."
+	if name == "Buildx" {
+		message = "Install/enable Docker Buildx (optional)."
+	} else if name == "Compose" {
+		message = "Install/enable Docker Compose v2; other pages work."
+	}
+	return message
 }
 
 func boolStatusLabel(value bool, yes, no string) string {
