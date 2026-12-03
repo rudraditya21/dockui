@@ -91,6 +91,15 @@ func Render(width, height int, snapshot types.Snapshot, state State, projectErro
 		innerWidth,
 	))
 	b.WriteString("\n\n")
+	if state.PendingDown {
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"bring down Compose project",
+			[]string{selected.Name},
+			"Stops and removes this project's containers and networks; volumes are not removed by default.",
+		))
+		b.WriteString("\n\n")
+	}
 
 	headers := []string{
 		components.Fit("", 2),
@@ -123,15 +132,6 @@ func Render(width, height int, snapshot types.Snapshot, state State, projectErro
 
 	if listEnd < len(projects) {
 		b.WriteString("... more below ...\n")
-	}
-
-	if state.PendingDown {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(
-			fmt.Sprintf("Bring down %s? Press y to confirm or esc to cancel.", selected.Name),
-			innerWidth,
-		))
-		b.WriteString("\n")
 	}
 
 	return renderWithComposeError(b.String(), innerWidth, height, state.LastError, projectError)

@@ -86,6 +86,25 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 	))
 	b.WriteString("\n\n")
 
+	if state.PendingBulkRemove {
+		targets := make([]string, 0, markedCount)
+		for _, item := range snapshot.Containers {
+			if state.Marked[item.Name] {
+				targets = append(targets, item.Name)
+			}
+		}
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			fmt.Sprintf("remove %d marked containers", len(targets)),
+			targets,
+			"Force-removes the containers; attached volumes are kept.",
+		))
+		b.WriteString("\n\n")
+	} else if state.PendingRemove {
+		b.WriteString(components.ConfirmationPrompt(innerWidth, "remove container", []string{selected.Name}, "Force-removes the container; attached volumes are kept."))
+		b.WriteString("\n\n")
+	}
+
 	headerCells := []string{
 		components.Fit("", 2),
 		components.Fit("NAME", nameWidth),
@@ -149,17 +168,6 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 		b.WriteString("\n")
 	}
 
-	if state.PendingBulkRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %d marked containers? Press y to confirm or esc to cancel.", markedCount), innerWidth))
-		b.WriteString("\n")
-	}
-
-	if state.PendingRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
-		b.WriteString("\n")
-	}
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
 	bottom := RenderBottomArea(innerWidth, height, firstError(snapshot.Errors.Containers, snapshot.Errors.General), state.LastError)
 	if bottom == "" {

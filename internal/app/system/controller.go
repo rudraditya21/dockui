@@ -100,7 +100,7 @@ func ApplyCleanup(state *settingspage.State, service *docker.Service, msg docker
 	}
 
 	state.LastError = ""
-	state.LastAction = appshared.ActionSummary(msg.Output, string(msg.Action))
+	state.LastAction = appshared.ActionSummary(msg.Output, settingspage.CleanupTitle(msg.Action))
 	return docker.Fetch(service)
 }
 

@@ -88,6 +88,30 @@ func Render(width, height int, snapshot types.Snapshot, state State, volumeError
 	))
 	b.WriteString("\n\n")
 
+	if state.PendingBulkRemove {
+		targets := make([]string, 0, markedCount)
+		for _, item := range snapshot.Volumes {
+			if state.Marked[item.Name] {
+				targets = append(targets, item.Name)
+			}
+		}
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			fmt.Sprintf("delete %d marked volumes", len(targets)),
+			targets,
+			"Permanently deletes these volumes and their stored data; Docker rejects volumes still in use.",
+		))
+		b.WriteString("\n\n")
+	} else if state.PendingRemove {
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"delete volume",
+			[]string{selected.Name},
+			"Permanently deletes this volume and its stored data; Docker rejects volumes still in use.",
+		))
+		b.WriteString("\n\n")
+	}
+
 	headerCells := []string{
 		components.Fit("", 2),
 		components.Fit("NAME", nameWidth),
@@ -126,18 +150,6 @@ func Render(width, height int, snapshot types.Snapshot, state State, volumeError
 
 	if listEnd < len(volumes) {
 		b.WriteString("... more below ...\n")
-	}
-
-	if state.PendingBulkRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Delete %d marked volumes? Press y to confirm or esc to cancel.", markedCount), innerWidth))
-		b.WriteString("\n")
-	}
-
-	if state.PendingRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Delete %s? Press y to confirm or esc to cancel.", selected.Name), innerWidth))
-		b.WriteString("\n")
 	}
 
 	bottom := components.RenderBottomErrorArea(innerWidth, height, "Volume Error", state.LastError, volumeError)

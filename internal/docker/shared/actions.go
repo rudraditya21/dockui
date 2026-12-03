@@ -30,11 +30,12 @@ func RunBulkAction(kind string, targets []string, actionLabel string, run func(t
 	if len(failures) == 0 {
 		return summary, ""
 	}
-	if successes == 0 {
-		return "", strings.Join(failures, "\n")
+	visibleFailures := failures
+	if len(visibleFailures) > 3 {
+		visibleFailures = append(visibleFailures[:3], fmt.Sprintf("... and %d more targets failed", len(failures)-3))
 	}
 
-	return summary, strings.Join(failures, "\n")
+	return summary, strings.Join(visibleFailures, "\n")
 }
 
 func NormalizeTail(value int) int {

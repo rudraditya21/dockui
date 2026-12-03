@@ -45,6 +45,16 @@ func CleanupItems(snapshot types.Snapshot) []CleanupItem {
 	}
 }
 
+func CleanupTitle(action docker.CleanupAction) string {
+	for _, item := range CleanupItems(types.Snapshot{}) {
+		if item.Action == action {
+			return item.Title
+		}
+	}
+
+	return "Cleanup"
+}
+
 func findCleanupItem(snapshot types.Snapshot, action docker.CleanupAction) (CleanupItem, bool) {
 	for _, item := range CleanupItems(snapshot) {
 		if item.Action == action {
@@ -61,7 +71,7 @@ func volumeCleanupImpact(snapshot types.Snapshot) string {
 		return reclaimable
 	}
 
-	return fmt.Sprintf("%d known volumes", len(snapshot.Volumes))
+	return fmt.Sprintf("up to %d unused volumes", len(snapshot.Volumes))
 }
 
 func networkCleanupImpact(snapshot types.Snapshot) string {
@@ -72,7 +82,7 @@ func networkCleanupImpact(snapshot types.Snapshot) string {
 		}
 	}
 
-	return fmt.Sprintf("%d user networks | system networks protected", userNetworks)
+	return fmt.Sprintf("up to %d unused user networks; system networks are protected", userNetworks)
 }
 
 func buildCacheImpact(snapshot types.Snapshot) string {

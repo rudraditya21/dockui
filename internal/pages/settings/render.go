@@ -1,7 +1,6 @@
 package settings
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/rudraditya21/dockui/internal/components"
@@ -20,6 +19,11 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 
 	innerWidth := components.MaxInt(24, width-4)
 	systemError := firstError(snapshot.Errors.System, snapshot.Errors.General)
+	if state.PendingAction != "" {
+		if item, ok := findCleanupItem(snapshot, state.PendingAction); ok {
+			return renderCleanupConfirmation(innerWidth, height, item, state.LastError, systemError)
+		}
+	}
 
 	var b strings.Builder
 	b.WriteString(components.Section("System", innerWidth))
@@ -41,24 +45,35 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 		b.WriteString(renderWarnings(snapshot.System.Warnings, innerWidth))
 	}
 
-	if state.PendingAction != "" {
-		item, ok := findCleanupItem(snapshot, state.PendingAction)
-		if ok {
-			b.WriteString("\n\n")
-			b.WriteString(components.ClipLine(
-				fmt.Sprintf("Run cleanup for %s? Press y to confirm or esc to cancel.", item.Title),
-				innerWidth,
-			))
-			b.WriteString("\n")
-		}
-	}
-
 	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
 	bottom := components.RenderBottomErrorArea(innerWidth, height, "System Error", state.LastError, systemError)
 	if bottom == "" {
 		return components.TrimBlock(topBlock, height)
 	}
 
+	return components.TrimBlock(topBlock+"\n"+bottom, height)
+}
+
+func renderCleanupConfirmation(width, height int, item CleanupItem, actionError, pageError string) string {
+	impact := item.Description
+	if item.Impact != "" {
+		impact += " Likely impact: " + item.Impact + "."
+	}
+
+	var b strings.Builder
+	b.WriteString(components.Section("System Cleanup", width))
+	b.WriteString(components.ConfirmationPrompt(
+		width,
+		"run cleanup for "+item.Title,
+		[]string{item.Title},
+		impact,
+	))
+
+	topBlock := components.TrimBlock(b.String(), components.MaxInt(1, (height*3)/4))
+	bottom := components.RenderBottomErrorArea(width, height, "System Error", actionError, pageError)
+	if bottom == "" {
+		return components.TrimBlock(topBlock, height)
+	}
 	return components.TrimBlock(topBlock+"\n"+bottom, height)
 }
 

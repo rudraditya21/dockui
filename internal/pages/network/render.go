@@ -27,13 +27,13 @@ func Render(width, height int, snapshot types.Snapshot, state State, networkErro
 
 	if len(snapshot.Networks) == 0 {
 		b.WriteString("No networks found. Press n to create a new network.\n")
-		writePromptOrRemove(&b, innerWidth, state, "")
+		writePrompt(&b, innerWidth, state, "")
 		return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
 	}
 
 	if len(networks) == 0 {
 		b.WriteString("No networks match the current search or type filter.\n")
-		writePromptOrRemove(&b, innerWidth, state, "")
+		writePrompt(&b, innerWidth, state, "")
 		return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
 	}
 
@@ -77,6 +77,15 @@ func Render(width, height int, snapshot types.Snapshot, state State, networkErro
 		innerWidth,
 	))
 	b.WriteString("\n\n")
+	if state.PendingRemove {
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"remove network",
+			[]string{selected.Name},
+			"Removes this network; Docker rejects it while containers remain attached.",
+		))
+		b.WriteString("\n\n")
+	}
 
 	headers := []string{
 		components.Fit("", 2),
@@ -112,19 +121,14 @@ func Render(width, height int, snapshot types.Snapshot, state State, networkErro
 		b.WriteString("... more below ...\n")
 	}
 
-	writePromptOrRemove(&b, innerWidth, state, selected.Name)
+	writePrompt(&b, innerWidth, state, selected.Name)
 	return renderWithNetworkError(b.String(), innerWidth, height, state.LastError, networkError)
 }
 
-func writePromptOrRemove(builder *strings.Builder, width int, state State, networkName string) {
-	switch {
-	case state.Prompt.Active:
+func writePrompt(builder *strings.Builder, width int, state State, networkName string) {
+	if state.Prompt.Active {
 		builder.WriteString("\n")
 		builder.WriteString(components.ClipLine(promptLabel(state.Prompt.Action, networkName)+state.Prompt.Value, width))
-		builder.WriteString("\n")
-	case state.PendingRemove && networkName != "":
-		builder.WriteString("\n")
-		builder.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", networkName), width))
 		builder.WriteString("\n")
 	}
 }

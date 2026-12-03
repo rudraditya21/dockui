@@ -27,6 +27,23 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 
 	if len(images) == 0 {
 		b.WriteString("No images match the current search.")
+		if state.PendingPrune {
+			b.WriteString("\n\n")
+			b.WriteString(components.ConfirmationPrompt(
+				innerWidth,
+				"prune dangling images",
+				[]string{"dangling images in this Docker context"},
+				"Deletes untagged images; containers and volumes are unchanged.",
+			))
+		} else if state.PendingPruneUnused {
+			b.WriteString("\n\n")
+			b.WriteString(components.ConfirmationPrompt(
+				innerWidth,
+				"prune unused images",
+				[]string{"all images not used by a container in this Docker context"},
+				"Removes daemon-wide unused images; future deployments may need to pull or rebuild them.",
+			))
+		}
 		return renderWithImageError(b.String(), innerWidth, height, state.LastError, firstError(snapshot.Errors.Images, snapshot.Errors.General))
 	}
 
@@ -68,6 +85,46 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 	))
 	b.WriteString("\n\n")
 
+	switch {
+	case state.PendingBulkRemove:
+		targets := make([]string, 0, markedCount)
+		for _, item := range snapshot.Images {
+			if state.Marked[item.ID] {
+				targets = append(targets, imageLabel(item))
+			}
+		}
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			fmt.Sprintf("remove %d marked images", len(targets)),
+			targets,
+			"Removes these image references; containers already using them keep their existing layers.",
+		))
+	case state.PendingRemove:
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"remove image",
+			[]string{imageLabel(selected)},
+			"Removes this image; containers already using it keep their existing layers.",
+		))
+	case state.PendingPrune:
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"prune dangling images",
+			[]string{"dangling images in this Docker context"},
+			"Deletes untagged images; containers and volumes are unchanged.",
+		))
+	case state.PendingPruneUnused:
+		b.WriteString(components.ConfirmationPrompt(
+			innerWidth,
+			"prune unused images",
+			[]string{"all images not used by a container in this Docker context"},
+			"Removes daemon-wide unused images; future deployments may need to pull or rebuild them.",
+		))
+	}
+	if state.PendingBulkRemove || state.PendingRemove || state.PendingPrune || state.PendingPruneUnused {
+		b.WriteString("\n\n")
+	}
+
 	headerCells := []string{
 		components.Fit("", 2),
 		components.Fit("REPOSITORY", repoWidth),
@@ -99,26 +156,6 @@ func Render(width, height int, snapshot types.Snapshot, state State) string {
 		b.WriteString("... more below ...\n")
 	}
 
-	if state.PendingBulkRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %d marked images? Press y to confirm or esc to cancel.", markedCount), innerWidth))
-		b.WriteString("\n")
-	}
-	if state.PendingRemove {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine(fmt.Sprintf("Remove %s? Press y to confirm or esc to cancel.", imageLabel(selected)), innerWidth))
-		b.WriteString("\n")
-	}
-	if state.PendingPrune {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine("Prune dangling images? Press y to confirm or esc to cancel.", innerWidth))
-		b.WriteString("\n")
-	}
-	if state.PendingPruneUnused {
-		b.WriteString("\n")
-		b.WriteString(components.ClipLine("Prune unused images across the daemon? Press y to confirm or esc to cancel.", innerWidth))
-		b.WriteString("\n")
-	}
 	if state.Prompt.Active {
 		b.WriteString("\n")
 		b.WriteString(components.ClipLine(promptLabel(state.Prompt)+" "+state.Prompt.Value, innerWidth))

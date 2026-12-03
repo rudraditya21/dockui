@@ -226,6 +226,9 @@ func statusLine(busy bool, busyLabel, selectedName, lastErr, lastAction string) 
 		return busyLabel
 	}
 	if lastErr != "" {
+		if lastAction != "" {
+			return "Outcome: " + utils.SingleLine(lastAction) + " | Error: " + utils.SingleLine(lastErr)
+		}
 		return "Error: " + utils.SingleLine(lastErr)
 	}
 	if lastAction != "" {
