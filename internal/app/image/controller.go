@@ -295,12 +295,10 @@ func runAction(state *imagepage.State, snapshot types.Snapshot, service *docker.
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
@@ -319,12 +317,10 @@ func runMarkedAction(state *imagepage.State, snapshot types.Snapshot, service *d
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
@@ -337,12 +333,10 @@ func runPrune(state *imagepage.State, service *docker.Service) tea.Cmd {
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
@@ -355,13 +349,11 @@ func runPruneUnused(state *imagepage.State, service *docker.Service) tea.Cmd {
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false
 	state.PendingPruneUnused = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
@@ -380,8 +372,8 @@ func runInspect(state *imagepage.State, snapshot types.Snapshot, service *docker
 		return nil
 	}
 
-	state.Busy = true
-	clearFeedback(state)
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
+	clearPendingActions(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
 
@@ -399,8 +391,8 @@ func runHistory(state *imagepage.State, snapshot types.Snapshot, service *docker
 		return nil
 	}
 
-	state.Busy = true
-	clearFeedback(state)
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
+	clearPendingActions(state)
 	clearInspect(state)
 	state.Prompt = imagepage.PromptState{}
 
@@ -418,8 +410,8 @@ func runTag(state *imagepage.State, snapshot types.Snapshot, service *docker.Ser
 		return nil
 	}
 
-	state.Busy = true
-	clearFeedback(state)
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
+	clearPendingActions(state)
 	clearInspect(state)
 	clearHistory(state)
 	state.Prompt = imagepage.PromptState{}
@@ -467,12 +459,15 @@ func applyActionSuccess(state *imagepage.State, msg dockerimage.ImageActionMsg) 
 }
 
 func clearFeedback(state *imagepage.State) {
+	clearPendingActions(state)
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
+}
+
+func clearPendingActions(state *imagepage.State) {
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.PendingPrune = false
 	state.PendingPruneUnused = false
-	state.LastAction = ""
-	state.LastError = ""
 }
 
 func clearInspect(state *imagepage.State) {
@@ -490,8 +485,7 @@ func clearHistory(state *imagepage.State) {
 }
 
 func setActionError(state *imagepage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func toggleMark(state *imagepage.State, snapshot types.Snapshot) {

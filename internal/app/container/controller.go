@@ -175,8 +175,7 @@ func HandleKey(state *containerpage.State, snapshot types.Snapshot, service *doc
 		}
 		state.PendingBulkRemove = false
 		state.PendingRemove = true
-		state.LastAction = ""
-		state.LastError = ""
+		appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 		return nil, true
 	case "D":
 		if len(markedNames(snapshot, state)) == 0 {
@@ -185,8 +184,7 @@ func HandleKey(state *containerpage.State, snapshot types.Snapshot, service *doc
 		}
 		state.PendingRemove = false
 		state.PendingBulkRemove = true
-		state.LastAction = ""
-		state.LastError = ""
+		appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 		return nil, true
 	case "y":
 		switch {
@@ -474,10 +472,8 @@ func runAction(state *containerpage.State, snapshot types.Snapshot, service *doc
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	state.ExecPrompt = containerpage.PromptState{}
 	clearExec(state)
 
@@ -499,10 +495,8 @@ func runLogs(state *containerpage.State, snapshot types.Snapshot, service *docke
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearDetails(state)
 	clearExec(state)
 	state.ExecPrompt = containerpage.PromptState{}
@@ -521,10 +515,8 @@ func runInspect(state *containerpage.State, snapshot types.Snapshot, service *do
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearLogs(state)
 	clearExec(state)
 	state.ExecPrompt = containerpage.PromptState{}
@@ -565,10 +557,8 @@ func runExec(state *containerpage.State, snapshot types.Snapshot, service *docke
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearLogs(state)
 	clearDetails(state)
 	state.ExecOpen = true
@@ -591,11 +581,9 @@ func runMarkedAction(state *containerpage.State, snapshot types.Snapshot, servic
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 
 	return dockercontainer.RunBulkContainerAction(service.Containers(), targets, action)
 }
@@ -706,13 +694,11 @@ func clearFeedback(state *containerpage.State) {
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
 	state.ExecPrompt = containerpage.PromptState{}
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 }
 
 func setActionError(state *containerpage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func toggleMark(state *containerpage.State, snapshot types.Snapshot) {

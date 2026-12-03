@@ -239,10 +239,8 @@ func runAction(state *composepage.State, snapshot types.Snapshot, service *docke
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingDown = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearLogs(state)
 	clearDetails(state)
 
@@ -260,10 +258,8 @@ func runLogs(state *composepage.State, snapshot types.Snapshot, service *docker.
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingDown = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearDetails(state)
 
 	return dockercompose.RunComposeLogs(service.Compose(), *selected, types.ComposeLogsOptions{Tail: 200})
@@ -280,10 +276,8 @@ func runInspect(state *composepage.State, snapshot types.Snapshot, service *dock
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingDown = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearLogs(state)
 
 	return dockercompose.RunComposeInspect(service.Compose(), *selected)
@@ -322,8 +316,7 @@ func applyActionSuccess(state *composepage.State, msg dockercompose.ComposeActio
 
 func clearFeedback(state *composepage.State) {
 	state.PendingDown = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 }
 
 func clearLogs(state *composepage.State) {
@@ -344,8 +337,7 @@ func clearDetails(state *composepage.State) {
 }
 
 func setActionError(state *composepage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func containsProject(items []types.Project, name string) bool {

@@ -100,13 +100,11 @@ func ApplyCleanup(state *settingspage.State, service *docker.Service, msg docker
 
 func clearFeedback(state *settingspage.State) {
 	state.PendingAction = ""
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 }
 
 func setActionError(state *settingspage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func moveSelection(state *settingspage.State, snapshot types.Snapshot, delta int) {
@@ -124,10 +122,8 @@ func runCleanup(state *settingspage.State, snapshot types.Snapshot, service *doc
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingAction = ""
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 
 	return docker.RunCleanupAction(service, action)
 }

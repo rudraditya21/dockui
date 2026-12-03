@@ -271,10 +271,8 @@ func runAction(state *networkpage.State, snapshot types.Snapshot, service *docke
 		networkName = selected.Name
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 
 	if action == dockernetwork.InspectNetworkAction {
 		return dockernetwork.RunNetworkInspect(service.Networks(), networkName)
@@ -330,13 +328,11 @@ func clearInspect(state *networkpage.State) {
 
 func clearFeedback(state *networkpage.State) {
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 }
 
 func setActionError(state *networkpage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func containsNetwork(items []types.Network, name string) bool {

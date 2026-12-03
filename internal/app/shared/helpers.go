@@ -136,3 +136,18 @@ func ActionSummary(output, fallback string) string {
 
 	return fallback
 }
+
+func BeginAction(busy *bool, lastAction, lastError *string) {
+	*busy = true
+	ClearActionFeedback(lastAction, lastError)
+}
+
+func ClearActionFeedback(lastAction, lastError *string) {
+	*lastAction = ""
+	*lastError = ""
+}
+
+func SetActionError(lastAction, lastError *string, message string) {
+	*lastError = message
+	*lastAction = ""
+}

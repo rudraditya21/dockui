@@ -239,10 +239,8 @@ func runAction(state *volumepage.State, snapshot types.Snapshot, service *docker
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 
 	return dockervolume.RunVolumeAction(service.Volumes(), selected.Name, action)
@@ -259,10 +257,8 @@ func runInspect(state *volumepage.State, snapshot types.Snapshot, service *docke
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 
 	return dockervolume.RunVolumeInspect(service.Volumes(), selected.Name)
 }
@@ -278,11 +274,9 @@ func runMarkedAction(state *volumepage.State, snapshot types.Snapshot, service *
 		return nil
 	}
 
-	state.Busy = true
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.BeginAction(&state.Busy, &state.LastAction, &state.LastError)
 	clearInspect(state)
 
 	return dockervolume.RunBulkVolumeAction(service.Volumes(), targets, action)
@@ -314,8 +308,7 @@ func applyActionSuccess(state *volumepage.State, msg dockervolume.VolumeActionMs
 func clearFeedback(state *volumepage.State) {
 	state.PendingRemove = false
 	state.PendingBulkRemove = false
-	state.LastAction = ""
-	state.LastError = ""
+	appshared.ClearActionFeedback(&state.LastAction, &state.LastError)
 }
 
 func clearInspect(state *volumepage.State) {
@@ -328,8 +321,7 @@ func clearInspect(state *volumepage.State) {
 }
 
 func setActionError(state *volumepage.State, message string) {
-	state.LastError = message
-	state.LastAction = ""
+	appshared.SetActionError(&state.LastAction, &state.LastError, message)
 }
 
 func toggleMark(state *volumepage.State, snapshot types.Snapshot) {
