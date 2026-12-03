@@ -214,7 +214,7 @@ func CommandCategory(args ...string) string {
 	switch args[0] {
 	case "compose":
 		return "docker compose"
-	case "container", "ps", "inspect", "stats", "logs", "exec":
+	case "container", "exec", "inspect", "logs", "ps", "restart", "rm", "start", "stats", "stop":
 		return "docker container"
 	case "image", "rmi", "history":
 		return "docker image"

@@ -212,8 +212,8 @@ func TestRunContainerMutationHandlesSuccessAndFailure(t *testing.T) {
 		return "", "permission denied", errors.New("exit status 1")
 	}
 	output, err = RunContainerMutation("rm", "-f", "api")
-	if output != "" || err != "permission denied" {
-		t.Fatalf("failed mutation = (%q, %q), want (empty, %q)", output, err, "permission denied")
+	if output != "" || err != "docker container: permission denied" {
+		t.Fatalf("failed mutation = (%q, %q), want (empty, %q)", output, err, "docker container: permission denied")
 	}
 }
 

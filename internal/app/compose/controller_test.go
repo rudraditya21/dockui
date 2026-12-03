@@ -26,12 +26,12 @@ func TestComposeDownRequiresConfirmation(t *testing.T) {
 }
 
 func TestClampStatePreservesComposeProjectNameSelection(t *testing.T) {
-	state := composepage.State{Selected: 1, SelectedIdentity: "web"}
-	snapshot := types.Snapshot{Projects: []types.Project{{Name: "web"}, {Name: "api"}}}
+	state := composepage.State{Selected: 0, SelectedIdentity: "web"}
+	snapshot := types.Snapshot{Projects: []types.Project{{Name: "api"}, {Name: "web"}}}
 
 	ClampState(&state, snapshot)
-	if state.Selected != 0 || state.SelectedIdentity != "web" {
-		t.Fatalf("selection = (%d, %q), want web project at index 0", state.Selected, state.SelectedIdentity)
+	if state.Selected != 1 || state.SelectedIdentity != "web" {
+		t.Fatalf("selection = (%d, %q), want web project at index 1 after name sorting", state.Selected, state.SelectedIdentity)
 	}
 }
 

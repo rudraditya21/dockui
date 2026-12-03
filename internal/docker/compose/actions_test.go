@@ -17,13 +17,13 @@ func TestComposePSRows(t *testing.T) {
 		{
 			name:     "JSON array",
 			fixture:  "compose-ps-array.json",
-			want:     []string{"api-1", "web-1"},
+			want:     []string{"api-1", "worker-1"},
 			optional: true,
 		},
 		{
 			name:     "JSON lines",
 			fixture:  "compose-ps-lines.jsonl",
-			want:     []string{"api-1", "web-1"},
+			want:     []string{"api-1", "worker-1"},
 			optional: true,
 		},
 		{

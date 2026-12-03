@@ -33,15 +33,15 @@ func TestNetworkRemovalRequiresConfirmationAndProtectsSystemNetworks(t *testing.
 }
 
 func TestClampStatePreservesNetworkIDSelection(t *testing.T) {
-	state := networkpage.State{Selected: 1, SelectedIdentity: "network-custom-id"}
+	state := networkpage.State{Selected: 0, SelectedIdentity: "network-custom-id"}
 	snapshot := types.Snapshot{Networks: []types.Network{
 		{ID: "network-custom-id", Name: "custom"},
 		{ID: "network-bridge-id", Name: "bridge", Driver: "bridge"},
 	}}
 
 	ClampState(&state, snapshot)
-	if state.Selected != 0 || state.SelectedIdentity != "network-custom-id" {
-		t.Fatalf("selection = (%d, %q), want custom network by ID at index 0", state.Selected, state.SelectedIdentity)
+	if state.Selected != 1 || state.SelectedIdentity != "network-custom-id" {
+		t.Fatalf("selection = (%d, %q), want custom network by ID at index 1 after system networks are grouped first", state.Selected, state.SelectedIdentity)
 	}
 }
 

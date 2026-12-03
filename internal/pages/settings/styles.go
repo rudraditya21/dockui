@@ -8,6 +8,7 @@ import (
 
 	"github.com/rudraditya21/dockui/internal/components"
 	"github.com/rudraditya21/dockui/internal/types"
+	"github.com/rudraditya21/dockui/internal/utils"
 )
 
 func renderWarnings(warnings []string, width int) string {

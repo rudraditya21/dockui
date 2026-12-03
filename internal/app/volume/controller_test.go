@@ -27,15 +27,15 @@ func TestVolumeRemovalRequiresConfirmation(t *testing.T) {
 
 func TestClampStatePreservesVolumeNameSelectionAndMarks(t *testing.T) {
 	state := volumepage.State{
-		Selected:         1,
+		Selected:         0,
 		SelectedIdentity: "web-data",
 		Marked:           map[string]bool{"api-data": true},
 	}
 	snapshot := types.Snapshot{Volumes: []types.Volume{{Name: "web-data"}, {Name: "api-data"}}}
 
 	ClampState(&state, snapshot)
-	if state.Selected != 0 || state.SelectedIdentity != "web-data" {
-		t.Fatalf("selection = (%d, %q), want web-data at index 0", state.Selected, state.SelectedIdentity)
+	if state.Selected != 1 || state.SelectedIdentity != "web-data" {
+		t.Fatalf("selection = (%d, %q), want web-data at index 1 after name sorting", state.Selected, state.SelectedIdentity)
 	}
 	if !state.Marked["api-data"] {
 		t.Fatalf("volume name mark was lost: %#v", state.Marked)
