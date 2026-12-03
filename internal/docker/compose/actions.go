@@ -1,7 +1,6 @@
 package compose
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -193,12 +192,7 @@ type composePSRow struct {
 }
 
 func composePSRows(stdout string) ([]composePSRow, string) {
-	var rows []composePSRow
-	if parseErr := json.Unmarshal([]byte(stdout), &rows); parseErr == nil {
-		return rows, ""
-	}
-
-	return dockershared.DecodeJSONLinesFromOutput[composePSRow](stdout)
+	return dockershared.DecodeJSONArrayOrLinesFromOutput[composePSRow](stdout)
 }
 
 func formatComposePorts(publishers []struct {

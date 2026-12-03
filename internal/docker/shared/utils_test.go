@@ -50,6 +50,53 @@ func TestDecodeJSONLinesFromOutput(t *testing.T) {
 	}
 }
 
+func TestDecodeJSONArrayOrLinesFromOutput(t *testing.T) {
+	tests := []struct {
+		name    string
+		output  string
+		want    []map[string]string
+		wantErr bool
+	}{
+		{
+			name:   "JSON array",
+			output: `[{"name":"first"},{"name":"second"}]`,
+			want: []map[string]string{
+				{"name": "first"},
+				{"name": "second"},
+			},
+		},
+		{
+			name:   "JSON lines",
+			output: "{\"name\":\"first\"}\n{\"name\":\"second\"}",
+			want: []map[string]string{
+				{"name": "first"},
+				{"name": "second"},
+			},
+		},
+		{
+			name: "empty output",
+			want: []map[string]string{},
+		},
+		{
+			name:    "malformed output",
+			output:  "not JSON",
+			wantErr: true,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := DecodeJSONArrayOrLinesFromOutput[map[string]string](test.output)
+			if (err != "") != test.wantErr {
+				t.Fatalf("error = %q, want error = %v", err, test.wantErr)
+			}
+			if !test.wantErr && !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("decoded output = %#v, want %#v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestDecodeDockerPSFixture(t *testing.T) {
 	type containerRow struct {
 		ID     string `json:"ID"`

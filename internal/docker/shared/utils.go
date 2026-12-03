@@ -125,6 +125,15 @@ func DecodeJSONLinesFromOutput[T any](stdout string) ([]T, string) {
 	return items, ""
 }
 
+func DecodeJSONArrayOrLinesFromOutput[T any](stdout string) ([]T, string) {
+	var items []T
+	if err := json.Unmarshal([]byte(stdout), &items); err == nil {
+		return items, ""
+	}
+
+	return DecodeJSONLinesFromOutput[T](stdout)
+}
+
 func RunDocker(args ...string) (string, string, error) {
 	return RunDockerWithDir("", args...)
 }

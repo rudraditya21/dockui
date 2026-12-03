@@ -1,7 +1,6 @@
 package compose
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/rudraditya21/dockui/internal/docker/shared"
@@ -23,10 +22,5 @@ func (s *Service) List() ([]types.Project, string) {
 }
 
 func composeProjectsFromOutput(stdout string) ([]types.Project, string) {
-	var projects []types.Project
-	if parseErr := json.Unmarshal([]byte(stdout), &projects); parseErr == nil {
-		return projects, ""
-	}
-
-	return shared.DecodeJSONLinesFromOutput[types.Project](stdout)
+	return shared.DecodeJSONArrayOrLinesFromOutput[types.Project](stdout)
 }
