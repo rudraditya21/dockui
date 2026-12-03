@@ -61,6 +61,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.snapshotRevision = msg.Revision
 		}
 
+		msg.Snapshot = retainLastGoodData(m.Snapshot, msg.Snapshot)
 		appcontainer.PreserveLiveStats(&msg.Snapshot, m.Snapshot.Containers)
 		m.Snapshot = msg.Snapshot
 		m.updateRefreshState(msg.Snapshot, msg.RefreshedAt)

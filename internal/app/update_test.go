@@ -1,6 +1,7 @@
 package app
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/rudraditya21/dockui/internal/docker"
@@ -26,6 +27,54 @@ func TestSnapshotRefreshSchedulesOnePeriodicChain(t *testing.T) {
 	_, cmd = model.Update(docker.SnapshotMsg{Periodic: true})
 	if cmd == nil {
 		t.Fatal("periodic snapshot did not schedule the next refresh")
+	}
+}
+
+func TestRetainLastGoodDataKeepsOnlyFailedPages(t *testing.T) {
+	previous := types.Snapshot{
+		System:     types.System{Name: "last-good-system"},
+		Containers: []types.Container{{Name: "last-good-container"}},
+		Images:     []types.Image{{ID: "last-good-image"}},
+		Volumes:    []types.Volume{{Name: "last-good-volume"}},
+		Networks:   []types.Network{{Name: "last-good-network"}},
+		Projects:   []types.Project{{Name: "last-good-project"}},
+	}
+	current := types.Snapshot{
+		Info:       types.Info{Connected: true},
+		System:     types.System{Name: "partial-system"},
+		Containers: []types.Container{{Name: "partial-container"}},
+		Images:     []types.Image{{ID: "new-image"}},
+		Volumes:    []types.Volume{{Name: "partial-volume"}},
+		Networks:   []types.Network{{Name: "partial-network"}},
+		Projects:   []types.Project{{Name: "partial-project"}},
+		Errors: types.Errors{
+			System:     "system update failed",
+			Containers: "container update failed",
+			Volumes:    "volume update failed",
+			Networks:   "network update failed",
+			Projects:   "compose update failed",
+		},
+	}
+
+	got := retainLastGoodData(previous, current)
+	if got.System.Name != "last-good-system" || !reflect.DeepEqual(got.Containers, previous.Containers) || !reflect.DeepEqual(got.Volumes, previous.Volumes) || !reflect.DeepEqual(got.Networks, previous.Networks) || !reflect.DeepEqual(got.Projects, previous.Projects) {
+		t.Fatalf("failed page data was not retained: %#v", got)
+	}
+	if len(got.Images) != 1 || got.Images[0].ID != "new-image" {
+		t.Fatalf("successful page data was not updated: %#v", got.Images)
+	}
+	if !got.Info.Connected || got.Errors.Containers == "" || got.Errors.Volumes == "" {
+		t.Fatalf("current connection or errors were lost: %#v", got)
+	}
+}
+
+func TestRetainLastGoodDataAllowsSuccessfulEmptyResults(t *testing.T) {
+	previous := types.Snapshot{Images: []types.Image{{ID: "old-image"}}}
+	current := types.Snapshot{Images: []types.Image{}}
+
+	got := retainLastGoodData(previous, current)
+	if got.Images == nil || len(got.Images) != 0 {
+		t.Fatalf("successful empty image list = %#v, want empty slice", got.Images)
 	}
 }
 
