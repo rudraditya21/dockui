@@ -2,7 +2,9 @@ package shared
 
 import (
 	"errors"
+	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -136,5 +138,32 @@ func TestRunContainerMutationHandlesSuccessAndFailure(t *testing.T) {
 	output, err = RunContainerMutation("rm", "-f", "api")
 	if output != "" || err != "permission denied" {
 		t.Fatalf("failed mutation = (%q, %q), want (empty, %q)", output, err, "permission denied")
+	}
+}
+
+func TestFormatCommandErrorAddsCategoryWithoutArguments(t *testing.T) {
+	got := FormatCommandError(
+		CommandCategory("image", "tag", "private/repository", "secret-value"),
+		"permission denied",
+		errors.New("exit status 1"),
+	)
+	if got != "docker image: permission denied" {
+		t.Fatalf("formatted error = %q, want %q", got, "docker image: permission denied")
+	}
+	if strings.Contains(got, "private/repository") || strings.Contains(got, "secret-value") {
+		t.Fatalf("formatted error exposed command arguments: %q", got)
+	}
+}
+
+func TestFormatCommandErrorUsesFallbackDetails(t *testing.T) {
+	if got := FormatCommandError("docker compose", "", errors.New("exit status 1")); got != "docker compose: exit status 1" {
+		t.Errorf("formatted process error = %q", got)
+	}
+	if got := FormatCommandError("docker compose", "", nil); got != "docker compose: no error details available" {
+		t.Errorf("formatted empty error = %q", got)
+	}
+	missingCLI := &exec.Error{Name: "docker", Err: exec.ErrNotFound}
+	if got := FormatCommandError("docker system", "", missingCLI); got != "docker system: Docker CLI not found in PATH" {
+		t.Errorf("formatted missing CLI error = %q", got)
 	}
 }

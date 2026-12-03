@@ -3,6 +3,7 @@ package shared
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os/exec"
 	"sort"
 	"strings"
@@ -27,7 +28,7 @@ func UniqueStrings(values []string) []string {
 func DecodeJSONLines[T any](args ...string) ([]T, string) {
 	stdout, stderr, err := RunDocker(args...)
 	if err != nil {
-		return nil, FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
+		return nil, FormatCommandError(CommandCategory(args...), stderr, err)
 	}
 
 	return DecodeJSONLinesFromOutput[T](stdout)
@@ -83,20 +84,56 @@ func execDockerCommand(dir string, args ...string) (string, string, error) {
 
 func FormatCommandError(label, stderr string, err error) string {
 	message := strings.TrimSpace(stderr)
-	if message == "" && err != nil {
-		message = err.Error()
-	}
 	if message == "" {
-		message = label
+		switch {
+		case errors.Is(err, exec.ErrNotFound):
+			message = "Docker CLI not found in PATH"
+		case err != nil:
+			message = err.Error()
+		default:
+			message = "no error details available"
+		}
 	}
 
-	return message
+	label = strings.TrimSpace(label)
+	if label == "" {
+		return message
+	}
+
+	return label + ": " + message
+}
+
+func CommandCategory(args ...string) string {
+	if len(args) == 0 {
+		return "docker command"
+	}
+
+	switch args[0] {
+	case "compose":
+		return "docker compose"
+	case "container", "ps", "inspect", "stats", "logs", "exec":
+		return "docker container"
+	case "image", "rmi", "history":
+		return "docker image"
+	case "network":
+		return "docker network"
+	case "volume":
+		return "docker volume"
+	case "builder":
+		return "docker build cache"
+	case "system", "info", "version":
+		return "docker system"
+	case "buildx":
+		return "docker buildx"
+	default:
+		return "docker command"
+	}
 }
 
 func RunContainerMutation(args ...string) (string, string) {
 	stdout, stderr, err := RunDocker(args...)
 	if err != nil {
-		return "", FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
+		return "", FormatCommandError(CommandCategory(args...), stderr, err)
 	}
 
 	output := strings.TrimSpace(stdout)

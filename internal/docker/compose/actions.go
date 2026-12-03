@@ -104,7 +104,7 @@ func (s *Service) RunComposeInspect(project types.Project) (types.ComposeDetails
 func runComposeMutation(project types.Project, args ...string) (string, string) {
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
-		return "", dockershared.FormatCommandError("docker compose "+strings.Join(args, " "), stderr, err)
+		return "", dockershared.FormatCommandError("docker compose", stderr, err)
 	}
 
 	output := strings.TrimSpace(stdout)

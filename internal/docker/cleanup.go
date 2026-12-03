@@ -41,7 +41,7 @@ func (s *Service) RunCleanupAction(action CleanupAction) (string, string) {
 func runCleanupCommand(summary string, args ...string) (string, string) {
 	stdout, stderr, err := shared.RunDocker(args...)
 	if err != nil {
-		return "", shared.FormatCommandError("docker "+strings.Join(args, " "), stderr, err)
+		return "", shared.FormatCommandError(shared.CommandCategory(args...), stderr, err)
 	}
 
 	return cleanupSummary(stdout, summary), ""
