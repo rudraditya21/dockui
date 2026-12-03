@@ -8,9 +8,14 @@ import (
 )
 
 func Header(width int, stats metrics.Stats, refresh string) string {
+	cpu := "--"
+	if stats.CPUAvailable {
+		cpu = fmt.Sprintf("%.1f%%", stats.CPU)
+	}
+
 	label := fmt.Sprintf(
-		"DockUI | Docker Dashboard    CPU %.1f%%   RAM %.1f/%.1f GB",
-		stats.CPU,
+		"DockUI | Docker Dashboard    CPU %s   RAM %.1f/%.1f GB",
+		cpu,
 		stats.Memory.UsedGB(),
 		stats.Memory.TotalGB(),
 	)

@@ -6,6 +6,7 @@ type Memory struct {
 }
 
 type Stats struct {
-	CPU    float64
-	Memory Memory
+	CPU          float64
+	CPUAvailable bool
+	Memory       Memory
 }
