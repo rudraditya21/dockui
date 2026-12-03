@@ -3,6 +3,7 @@ package pages
 import (
 	"strings"
 
+	"github.com/rudraditya21/dockui/internal/components"
 	composepage "github.com/rudraditya21/dockui/internal/pages/compose"
 	containerpage "github.com/rudraditya21/dockui/internal/pages/container"
 	imagepage "github.com/rudraditya21/dockui/internal/pages/image"
@@ -61,7 +62,7 @@ func renderVolumesPage(width, height int, snapshot types.Snapshot, state State) 
 func renderNetworksPage(width, height int, snapshot types.Snapshot, state State) string {
 	networkError := firstError(snapshot.Errors.Networks, snapshot.Errors.General)
 	if !state.System.DockerLoaded {
-		return renderStatePage(
+		return components.RenderStatePage(
 			"Networks",
 			"Connecting to Docker",
 			"Waiting for the first networks snapshot from the Docker daemon.",
@@ -75,11 +76,11 @@ func renderNetworksPage(width, height int, snapshot types.Snapshot, state State)
 			body += "\n\nLast error:\n" + err
 		}
 
-		return renderStatePage("Networks", "Docker Unavailable", body, width)
+		return components.RenderStatePage("Networks", "Docker Unavailable", body, width)
 	}
 
 	if strings.TrimSpace(networkError) != "" && len(snapshot.Networks) == 0 {
-		return renderStatePage(
+		return components.RenderStatePage(
 			"Networks",
 			"Networks Unavailable",
 			"Docker is connected, but networks could not be loaded right now.\n\nLast error:\n"+networkError,
@@ -101,7 +102,7 @@ func renderComposePage(width, height int, snapshot types.Snapshot, state State) 
 
 func renderSettingsPage(width, height int, snapshot types.Snapshot, state State) string {
 	if !state.System.DockerLoaded {
-		return renderStatePage(
+		return components.RenderStatePage(
 			"System",
 			"Connecting to Docker",
 			"Waiting for Docker daemon details, disk usage, and feature availability.",
@@ -115,7 +116,7 @@ func renderSettingsPage(width, height int, snapshot types.Snapshot, state State)
 			body += "\n\nLast error:\n" + err
 		}
 
-		return renderStatePage("System", "Docker Unavailable", body, width)
+		return components.RenderStatePage("System", "Docker Unavailable", body, width)
 	}
 
 	return settingspage.Render(width, height, snapshot, state.System)
