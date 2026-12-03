@@ -13,15 +13,15 @@ import (
 func RenderInspect(width, height int, selected types.Image, state State) string {
 	sections := InspectSections(state.Inspect)
 	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
-	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
+	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(1, height-8))
 	meta := imageInspectMeta(selected, sections, state.InspectSection, start, end, len(lines))
 	return components.RenderDetailLines("Image Inspect", meta, width, height, state.InspectScroll, lines)
 }
 
 func RenderHistory(width, height int, selected types.Image, state State) string {
 	lines := imageHistoryLines(state.History)
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
+	innerWidth := components.MaxInt(1, width-4)
+	visible := components.MaxInt(1, height-8)
 	start, end := components.DetailWindow(len(lines), state.HistoryScroll, visible)
 
 	var content strings.Builder
@@ -31,7 +31,7 @@ func RenderHistory(width, height int, selected types.Image, state State) string 
 
 	content.WriteString(titleStyle.Render("Image History"))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(truncateLine(imageHistoryMeta(selected, start, end, len(lines)), innerWidth)))
 	content.WriteString("\n\n")
@@ -140,16 +140,5 @@ func fallbackDetail(value string) string {
 }
 
 func truncateLine(value string, width int) string {
-	value = strings.TrimSpace(value)
-	if width <= 0 {
-		return ""
-	}
-	runes := []rune(value)
-	if len(runes) <= width {
-		return value
-	}
-	if width == 1 {
-		return "…"
-	}
-	return string(runes[:width-1]) + "…"
+	return components.ClipLine(value, width)
 }

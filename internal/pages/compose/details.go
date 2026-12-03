@@ -11,7 +11,7 @@ import (
 func RenderDetails(width, height int, selected types.Project, state State) string {
 	sections := DetailsSections(state.Details)
 	lines := components.FlattenDetailSections(sections, state.DetailsSection, state.DetailsCollapsed)
-	start, end := components.DetailWindow(len(lines), state.DetailsScroll, components.MaxInt(6, height-8))
+	start, end := components.DetailWindow(len(lines), state.DetailsScroll, components.MaxInt(1, height-8))
 	meta := composeDetailsMeta(selected, state.Details, sections, state.DetailsSection, start, end, len(lines))
 	return components.RenderDetailLines("Compose Details", meta, width, height, state.DetailsScroll, lines)
 }

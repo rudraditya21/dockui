@@ -20,15 +20,11 @@ func Fit(value string, width int) string {
 		return ""
 	}
 
-	runes := []rune(value)
-	if len(runes) > width {
-		if width == 1 {
-			return "…"
-		}
-		return string(runes[:width-1]) + "…"
+	if ansi.StringWidth(value) > width {
+		return ansi.Truncate(value, width, "…")
 	}
 
-	return value + strings.Repeat(" ", width-len(runes))
+	return value + strings.Repeat(" ", width-ansi.StringWidth(value))
 }
 
 func MaxInt(a, b int) int {
@@ -74,5 +70,5 @@ func ClipLine(value string, width int) string {
 		return ""
 	}
 
-	return ansi.Truncate(value, width, "")
+	return ansi.Truncate(value, width, "…")
 }

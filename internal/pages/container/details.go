@@ -12,8 +12,8 @@ import (
 
 func RenderDetails(width, height int, selected types.Container, state State) string {
 	lines := detailLines(state.Details)
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
+	innerWidth := components.MaxInt(1, width-4)
+	visible := components.MaxInt(1, height-8)
 	start, end := detailWindow(len(lines), state.DetailsScroll, visible)
 
 	var content strings.Builder
@@ -23,7 +23,7 @@ func RenderDetails(width, height int, selected types.Container, state State) str
 
 	content.WriteString(titleStyle.Render("Container Details"))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(truncateLine(detailsMeta(selected, start, end, len(lines)), innerWidth)))
 	content.WriteString("\n\n")

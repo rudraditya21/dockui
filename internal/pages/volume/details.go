@@ -11,7 +11,7 @@ import (
 func RenderInspect(width, height int, selected types.Volume, state State) string {
 	sections := InspectSections(state.Details)
 	lines := components.FlattenDetailSections(sections, state.InspectSection, state.InspectCollapsed)
-	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(6, height-8))
+	start, end := components.DetailWindow(len(lines), state.InspectScroll, components.MaxInt(1, height-8))
 	meta := volumeDetailsMeta(selected, sections, state.InspectSection, start, end, len(lines))
 	return components.RenderDetailLines("Volume Details", meta, width, height, state.InspectScroll, lines)
 }
@@ -66,19 +66,4 @@ func fallbackDetail(value string) string {
 		return "-"
 	}
 	return value
-}
-
-func truncateLine(value string, width int) string {
-	value = strings.TrimSpace(value)
-	if width <= 0 {
-		return ""
-	}
-	runes := []rune(value)
-	if len(runes) <= width {
-		return value
-	}
-	if width == 1 {
-		return "…"
-	}
-	return string(runes[:width-1]) + "…"
 }

@@ -12,8 +12,8 @@ import (
 
 func RenderLogs(width, height int, selected types.Project, state State) string {
 	logLines := composeLogLines(state.LogsOutput)
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
+	innerWidth := components.MaxInt(1, width-4)
+	visible := components.MaxInt(1, height-8)
 	logStart, logEnd := composeLogWindow(len(logLines), state.LogScroll, visible)
 
 	var content strings.Builder
@@ -23,7 +23,7 @@ func RenderLogs(width, height int, selected types.Project, state State) string {
 
 	content.WriteString(titleStyle.Render("Compose Logs"))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(components.ClipLine(composeLogsMeta(selected, logStart, logEnd, len(logLines), state), innerWidth)))
 	content.WriteString("\n\n")

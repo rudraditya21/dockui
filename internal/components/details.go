@@ -67,8 +67,8 @@ func SelectedDetailSectionKey(sections []DetailSection, selected int) string {
 }
 
 func RenderDetailLines(title, meta string, width, height, scroll int, lines []DetailLine) string {
-	innerWidth := MaxInt(12, width-4)
-	visible := MaxInt(6, height-8)
+	innerWidth := MaxInt(1, width-4)
+	visible := MaxInt(1, height-8)
 	start, end := DetailWindow(len(lines), scroll, visible)
 
 	var content strings.Builder
@@ -81,7 +81,7 @@ func RenderDetailLines(title, meta string, width, height, scroll int, lines []De
 
 	content.WriteString(titleStyle.Render(title))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(ClipLine(meta, innerWidth)))
 	content.WriteString("\n\n")

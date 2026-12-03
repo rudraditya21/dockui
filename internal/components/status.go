@@ -15,17 +15,25 @@ func RenderBottomErrorArea(width, height int, title, primaryMessage, fallbackMes
 		return ""
 	}
 
-	availableLines := MaxInt(3, height-(height*3)/4)
+	availableLines := MaxInt(4, height-(height*3)/4)
 	errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444")).Bold(true)
 	textStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#FCA5A5"))
 
 	lines := []string{
 		errorStyle.Render(title),
-		errorStyle.Render(strings.Repeat("-", MinInt(width, 24))),
+		errorStyle.Render(strings.Repeat("-", MaxInt(0, MinInt(width, 24)))),
 	}
 
-	for _, line := range strings.Split(strings.TrimSpace(message), "\n") {
+	messageLines := strings.Split(strings.TrimSpace(message), "\n")
+	messageSlots := availableLines - len(lines)
+	if len(messageLines) > messageSlots {
+		messageSlots--
+	}
+	for _, line := range messageLines[:MinInt(len(messageLines), messageSlots)] {
 		lines = append(lines, textStyle.Render(ClipLine(line, width)))
+	}
+	if len(messageLines) > messageSlots {
+		lines = append(lines, textStyle.Render(ClipLine("... more error details ...", width)))
 	}
 
 	return TrimBlock(strings.Join(lines, "\n"), availableLines)

@@ -12,8 +12,8 @@ import (
 
 func RenderExec(width, height int, selected types.Container, state State) string {
 	lines := execLines(state.ExecOutput)
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
+	innerWidth := components.MaxInt(1, width-4)
+	visible := components.MaxInt(1, height-8)
 	start, end := execWindow(len(lines), state.ExecScroll, visible)
 
 	var content strings.Builder
@@ -23,7 +23,7 @@ func RenderExec(width, height int, selected types.Container, state State) string
 
 	content.WriteString(titleStyle.Render("Container Exec"))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(truncateLine(execMeta(selected, start, end, len(lines), state), innerWidth)))
 	content.WriteString("\n\n")

@@ -13,8 +13,8 @@ import (
 func RenderLogs(width, height int, selected types.Container, state State) string {
 	logLines := filteredLogLines(state)
 
-	innerWidth := components.MaxInt(12, width-4)
-	visible := components.MaxInt(6, height-8)
+	innerWidth := components.MaxInt(1, width-4)
+	visible := components.MaxInt(1, height-8)
 	scrollOffset := state.LogScroll
 	if state.LogFollow {
 		scrollOffset = len(logLines)
@@ -28,7 +28,7 @@ func RenderLogs(width, height int, selected types.Container, state State) string
 
 	content.WriteString(titleStyle.Render("Container Logs"))
 	content.WriteString("\n")
-	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(12, width-6))))
+	content.WriteString(hintStyle.Render(strings.Repeat("-", components.MaxInt(1, width-6))))
 	content.WriteString("\n")
 	content.WriteString(metaStyle.Render(truncateLine(logsMeta(selected, logStart, logEnd, len(logLines), state), innerWidth)))
 	content.WriteString("\n\n")
@@ -62,20 +62,7 @@ func RenderLogs(width, height int, selected types.Container, state State) string
 }
 
 func truncateLine(value string, width int) string {
-	value = strings.TrimSpace(value)
-	if width <= 0 {
-		return ""
-	}
-
-	runes := []rune(value)
-	if len(runes) <= width {
-		return value
-	}
-	if width == 1 {
-		return "…"
-	}
-
-	return string(runes[:width-1]) + "…"
+	return components.ClipLine(value, width)
 }
 
 func logsMeta(selected types.Container, logStart, logEnd, total int, state State) string {
