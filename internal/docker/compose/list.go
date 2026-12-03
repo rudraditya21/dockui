@@ -14,15 +14,19 @@ func (s *Service) List() ([]types.Project, string) {
 		return nil, shared.FormatCommandError("docker compose ls", stderr, err)
 	}
 
+	projects, parseErr := composeProjectsFromOutput(stdout)
+	if parseErr != "" {
+		return nil, fmt.Sprintf("parse docker compose ls output: %s", parseErr)
+	}
+
+	return projects, ""
+}
+
+func composeProjectsFromOutput(stdout string) ([]types.Project, string) {
 	var projects []types.Project
 	if parseErr := json.Unmarshal([]byte(stdout), &projects); parseErr == nil {
 		return projects, ""
 	}
 
-	rows, parseErr := shared.DecodeJSONLinesFromOutput[types.Project](stdout)
-	if parseErr != "" {
-		return nil, fmt.Sprintf("parse docker compose ls output: %s", parseErr)
-	}
-
-	return rows, ""
+	return shared.DecodeJSONLinesFromOutput[types.Project](stdout)
 }

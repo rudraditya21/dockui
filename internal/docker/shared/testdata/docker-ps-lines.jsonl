@@ -1,0 +1,2 @@
+{"ID":"abc123","Names":"api-1","Image":"example/api:1","State":"running","Status":"Up 5 minutes"}
+{"ID":"def456","Names":"worker-1","Image":"example/worker","Ports":"8080/tcp","State":"exited","Status":"Exited (0)"}

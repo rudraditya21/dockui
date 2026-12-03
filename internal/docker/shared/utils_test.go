@@ -2,7 +2,9 @@ package shared
 
 import (
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -45,6 +47,33 @@ func TestDecodeJSONLinesFromOutput(t *testing.T) {
 				t.Fatalf("decoded output = %#v, want %#v", got, test.want)
 			}
 		})
+	}
+}
+
+func TestDecodeDockerPSFixture(t *testing.T) {
+	type containerRow struct {
+		ID     string `json:"ID"`
+		Names  string `json:"Names"`
+		Image  string `json:"Image"`
+		Ports  string `json:"Ports"`
+		State  string `json:"State"`
+		Status string `json:"Status"`
+	}
+
+	data, err := os.ReadFile(filepath.Join("testdata", "docker-ps-lines.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rows, parseErr := DecodeJSONLinesFromOutput[containerRow](string(data))
+	if parseErr != "" {
+		t.Fatalf("DecodeJSONLinesFromOutput() error = %q", parseErr)
+	}
+	if len(rows) != 2 || rows[0].ID != "abc123" || rows[1].Ports != "8080/tcp" {
+		t.Fatalf("decoded rows = %#v", rows)
+	}
+	if rows[0].Ports != "" {
+		t.Errorf("omitted Ports = %q, want empty", rows[0].Ports)
 	}
 }
 

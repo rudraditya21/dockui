@@ -1,0 +1,4 @@
+[
+  {"Name":"api-1","Service":"api","State":"running","Health":"healthy","Publishers":[{"URL":"127.0.0.1","TargetPort":8080,"PublishedPort":18080,"Protocol":"tcp"}]},
+  {"Name":"worker-1","Service":"worker","State":"exited","ExitCode":1}
+]

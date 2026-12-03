@@ -1,0 +1,2 @@
+{"Name":"api","Status":"running(2)","ConfigFiles":"compose.yaml"}
+{"Name":"worker","Status":"exited(1)"}

@@ -42,6 +42,8 @@ DockUI is a local, interactive terminal application for one person managing a Do
 
 The minimum Docker Engine version has not yet been defined. DockUI expects a Docker CLI and daemon that support the commands and JSON output used by the features you select. Compose features require the Compose v2 CLI plugin. Buildx is optional and is reported as an unavailable feature when it is not installed.
 
+The parser tests cover the CLI output formats currently accepted by DockUI: JSON arrays and JSON-lines for Compose lists and project details, and JSON-lines for Docker resource lists. Optional fields are allowed to be absent. These format fixtures do not establish support for specific Docker Engine releases.
+
 If Docker is not installed, the daemon is unavailable, or the selected context cannot connect, DockUI reports the connection error in the dashboard. Docker-dependent pages and actions need a working daemon. Compose and Buildx features can be unavailable independently of the other Docker pages.
 
 ## Installation
