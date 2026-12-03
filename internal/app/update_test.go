@@ -4,10 +4,23 @@ import (
 	"reflect"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/rudraditya21/dockui/internal/docker"
 	dockercontainer "github.com/rudraditya21/dockui/internal/docker/container"
+	"github.com/rudraditya21/dockui/internal/navigation"
 	"github.com/rudraditya21/dockui/internal/types"
 )
+
+func TestCtrlCQuitsWhileSearchIsActive(t *testing.T) {
+	model := Model{Docker: docker.NewService()}
+	model.Navigation = navigation.New()
+	model.Pages.Containers.Search.Active = true
+
+	_, cmd := model.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	if cmd == nil {
+		t.Fatal("Ctrl+C was consumed by the active search input")
+	}
+}
 
 func TestSnapshotRefreshSchedulesOnePeriodicChain(t *testing.T) {
 	model := Model{Docker: docker.NewService()}
