@@ -16,5 +16,10 @@ func (m *Model) clampVolumeState() {
 }
 
 func (m *Model) applyVolumeAction(msg dockervolume.VolumeActionMsg) tea.Cmd {
+	if msg.Action == dockervolume.InspectVolumeAction && msg.Volume != appvolume.SelectedName(m.Snapshot, &m.Pages.Volumes) {
+		m.Pages.Volumes.Busy = false
+		return nil
+	}
+
 	return appvolume.ApplyAction(&m.Pages.Volumes, m.Docker, msg)
 }

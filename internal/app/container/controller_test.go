@@ -65,6 +65,38 @@ func TestMarkedContainerRemovalRequiresConfirmation(t *testing.T) {
 	}
 }
 
+func TestPreserveLiveStatsKeepsNewerMetricsAcrossSnapshot(t *testing.T) {
+	current := []types.Container{{
+		ID:            "container-id",
+		CPU:           "12.5%",
+		Memory:        "20MiB / 100MiB",
+		MemoryPercent: "20%",
+		DiskIO:        "1MiB / 2MiB",
+		NetworkIO:     "3MiB / 4MiB",
+	}}
+	next := types.Snapshot{Containers: []types.Container{{ID: "container-id", State: "running", CPU: "-"}}}
+
+	PreserveLiveStats(&next, current)
+	got := next.Containers[0]
+	if got.CPU != "12.5%" || got.Memory != "20MiB / 100MiB" || got.MemoryPercent != "20%" || got.DiskIO != "1MiB / 2MiB" || got.NetworkIO != "3MiB / 4MiB" {
+		t.Fatalf("snapshot stats = %#v, want current live metrics preserved", got)
+	}
+}
+
+func TestApplyLiveStatsDoesNotApplyStatsToStoppedContainers(t *testing.T) {
+	snapshot := types.Snapshot{Containers: []types.Container{{
+		ID:    "container-id",
+		State: "exited",
+		CPU:   "-",
+	}}}
+	stats := []types.ContainerLiveStats{{ID: "container-id", CPU: "12.5%", Memory: "20MiB / 100MiB"}}
+
+	ApplyLiveStats(&snapshot, stats)
+	if got := snapshot.Containers[0]; got.CPU != "-" || got.Memory != "-" {
+		t.Fatalf("stopped container retained live stats: %#v", got)
+	}
+}
+
 func runeKey(value string) tea.KeyMsg {
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(value)}
 }

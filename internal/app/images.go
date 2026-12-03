@@ -16,5 +16,13 @@ func (m *Model) clampImageState() {
 }
 
 func (m *Model) applyImageAction(msg dockerimage.ImageActionMsg) tea.Cmd {
+	if msg.Action == dockerimage.InspectImageAction || msg.Action == dockerimage.HistoryImageAction {
+		selected := appimage.Selected(m.Snapshot, &m.Pages.Images)
+		if selected == nil || selected.ID != msg.Image {
+			m.Pages.Images.Busy = false
+			return nil
+		}
+	}
+
 	return appimage.ApplyAction(&m.Pages.Images, m.Docker, msg)
 }

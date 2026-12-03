@@ -11,23 +11,30 @@ type SnapshotMsg struct {
 	Snapshot    types.Snapshot
 	RefreshedAt time.Time
 	Periodic    bool
+	Revision    uint64
 }
 
 func Fetch(service *Service) tea.Cmd {
 	return func() tea.Msg {
+		revision := service.snapshotRevision.Add(1)
+		snapshot := service.Snapshot()
 		return SnapshotMsg{
-			Snapshot:    service.Snapshot(),
+			Snapshot:    snapshot,
 			RefreshedAt: time.Now(),
+			Revision:    revision,
 		}
 	}
 }
 
 func Tick(service *Service, interval time.Duration) tea.Cmd {
-	return tea.Tick(interval, func(t time.Time) tea.Msg {
+	return tea.Tick(interval, func(time.Time) tea.Msg {
+		revision := service.snapshotRevision.Add(1)
+		snapshot := service.Snapshot()
 		return SnapshotMsg{
-			Snapshot:    service.Snapshot(),
-			RefreshedAt: t,
+			Snapshot:    snapshot,
+			RefreshedAt: time.Now(),
 			Periodic:    true,
+			Revision:    revision,
 		}
 	})
 }

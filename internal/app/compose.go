@@ -16,5 +16,12 @@ func (m *Model) clampComposeState() {
 }
 
 func (m *Model) applyComposeAction(msg dockercompose.ComposeActionMsg) tea.Cmd {
+	if msg.Action == dockercompose.InspectComposeAction || msg.Action == dockercompose.LogsComposeAction {
+		if msg.Project.Name != appcompose.SelectedName(m.Snapshot, &m.Pages.Compose) {
+			m.Pages.Compose.Busy = false
+			return nil
+		}
+	}
+
 	return appcompose.ApplyAction(&m.Pages.Compose, m.Docker, msg)
 }

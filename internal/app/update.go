@@ -50,6 +50,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		)
 
 	case docker.SnapshotMsg:
+		if msg.Revision > 0 && (msg.Revision < m.Docker.SnapshotRevision() || msg.Revision < m.snapshotRevision) {
+			if msg.Periodic || !m.snapshotTimerStarted {
+				m.snapshotTimerStarted = true
+				return m, docker.Tick(m.Docker, constants.SnapshotRefreshInterval)
+			}
+			return m, nil
+		}
+		if msg.Revision > m.snapshotRevision {
+			m.snapshotRevision = msg.Revision
+		}
+
+		appcontainer.PreserveLiveStats(&msg.Snapshot, m.Snapshot.Containers)
 		m.Snapshot = msg.Snapshot
 		m.updateRefreshState(msg.Snapshot, msg.RefreshedAt)
 		m.Pages.System.DockerLoaded = true

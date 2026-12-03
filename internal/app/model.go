@@ -15,6 +15,7 @@ type Model struct {
 	Height int
 
 	snapshotTimerStarted bool
+	snapshotRevision     uint64
 
 	Navigation navigation.Navigation
 

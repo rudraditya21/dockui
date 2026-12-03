@@ -1,6 +1,8 @@
 package docker
 
 import (
+	"sync/atomic"
+
 	composepkg "github.com/rudraditya21/dockui/internal/docker/compose"
 	containerpkg "github.com/rudraditya21/dockui/internal/docker/container"
 	imagepkg "github.com/rudraditya21/dockui/internal/docker/image"
@@ -11,12 +13,18 @@ import (
 )
 
 type Service struct {
+	snapshotRevision atomic.Uint64
+
 	containerService *containerpkg.Service
 	imageService     *imagepkg.Service
 	networkService   *networkpkg.Service
 	volumeService    *volumepkg.Service
 	composeService   *composepkg.Service
 	systemService    *systempkg.Service
+}
+
+func (s *Service) SnapshotRevision() uint64 {
+	return s.snapshotRevision.Load()
 }
 
 func NewService() *Service {

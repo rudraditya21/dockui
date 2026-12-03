@@ -306,6 +306,15 @@ func ApplyLiveStats(snapshot *types.Snapshot, stats []types.ContainerLiveStats) 
 
 	for i := range snapshot.Containers {
 		item := &snapshot.Containers[i]
+		if strings.TrimSpace(item.State) != "running" {
+			item.CPU = "-"
+			item.Memory = "-"
+			item.MemoryPercent = "-"
+			item.DiskIO = "-"
+			item.NetworkIO = "-"
+			continue
+		}
+
 		if stat, ok := statsByID[item.ID]; ok {
 			item.CPU = stat.CPU
 			item.Memory = stat.Memory
@@ -315,14 +324,22 @@ func ApplyLiveStats(snapshot *types.Snapshot, stats []types.ContainerLiveStats) 
 			continue
 		}
 
-		if strings.TrimSpace(item.State) != "running" {
-			item.CPU = "-"
-			item.Memory = "-"
-			item.MemoryPercent = "-"
-			item.DiskIO = "-"
-			item.NetworkIO = "-"
-		}
 	}
+}
+
+func PreserveLiveStats(snapshot *types.Snapshot, containers []types.Container) {
+	stats := make([]types.ContainerLiveStats, 0, len(containers))
+	for _, item := range containers {
+		stats = append(stats, types.ContainerLiveStats{
+			ID:            item.ID,
+			CPU:           item.CPU,
+			Memory:        item.Memory,
+			MemoryPercent: item.MemoryPercent,
+			DiskIO:        item.DiskIO,
+			NetworkIO:     item.NetworkIO,
+		})
+	}
+	ApplyLiveStats(snapshot, stats)
 }
 
 func Selected(snapshot types.Snapshot, state *containerpage.State) *types.Container {

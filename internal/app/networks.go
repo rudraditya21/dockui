@@ -16,5 +16,10 @@ func (m *Model) clampNetworkState() {
 }
 
 func (m *Model) applyNetworkAction(msg dockernetwork.NetworkActionMsg) tea.Cmd {
+	if msg.Action == dockernetwork.InspectNetworkAction && msg.Network != appnetwork.SelectedName(m.Snapshot, &m.Pages.Networks) {
+		m.Pages.Networks.Busy = false
+		return nil
+	}
+
 	return appnetwork.ApplyAction(&m.Pages.Networks, m.Docker, msg)
 }

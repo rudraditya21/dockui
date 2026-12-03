@@ -16,6 +16,13 @@ func (m *Model) clampContainerState() {
 }
 
 func (m *Model) applyContainerAction(msg dockercontainer.ContainerActionMsg) tea.Cmd {
+	if msg.Action == dockercontainer.LogsContainerAction || msg.Action == dockercontainer.InspectContainerAction || msg.Action == dockercontainer.ExecContainerAction {
+		if msg.Container != appcontainer.SelectedName(m.Snapshot, &m.Pages.Containers) {
+			m.Pages.Containers.Busy = false
+			return nil
+		}
+	}
+
 	return appcontainer.ApplyAction(&m.Pages.Containers, m.Docker, msg)
 }
 
