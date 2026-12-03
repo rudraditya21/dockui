@@ -2,6 +2,7 @@ package system
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -21,6 +22,10 @@ func (s *Service) FeatureStatuses() (types.FeatureStatus, types.FeatureStatus) {
 
 func (s *Service) Info() (types.Info, string) {
 	stdout, stderr, err := shared.RunDocker("version", "--format", "{{json .}}")
+	var outputLimitErr *shared.OutputLimitError
+	if errors.As(err, &outputLimitErr) {
+		return types.Info{}, shared.FormatCommandError("docker version", stderr, err)
+	}
 	if strings.TrimSpace(stdout) == "" {
 		return types.Info{}, shared.FormatCommandError("docker version", stderr, err)
 	}
@@ -59,6 +64,10 @@ func (s *Service) Info() (types.Info, string) {
 
 func (s *Service) Details() (types.System, string) {
 	stdout, stderr, err := shared.RunDocker("info", "--format", "{{json .}}")
+	var outputLimitErr *shared.OutputLimitError
+	if errors.As(err, &outputLimitErr) {
+		return types.System{}, shared.FormatCommandError("docker info", stderr, err)
+	}
 	if strings.TrimSpace(stdout) == "" {
 		return types.System{}, shared.FormatCommandError("docker info", stderr, err)
 	}

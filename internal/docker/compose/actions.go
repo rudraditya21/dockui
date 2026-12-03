@@ -2,6 +2,7 @@ package compose
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -50,6 +51,10 @@ func (s *Service) RunComposeLogs(project types.Project, options types.ComposeLog
 
 	stdout, stderr, err := runComposeProject(project, args...)
 	if err != nil {
+		var outputLimitErr *dockershared.OutputLimitError
+		if errors.As(err, &outputLimitErr) && outputLimitErr.StdoutTruncated && !outputLimitErr.StderrTruncated && outputLimitErr.Cause == nil {
+			return dockershared.MarkOutputTruncated(stdout, outputLimitErr.StdoutLimit), ""
+		}
 		return "", dockershared.FormatCommandError("docker compose logs", stderr, err)
 	}
 

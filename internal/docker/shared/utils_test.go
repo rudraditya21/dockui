@@ -167,3 +167,34 @@ func TestFormatCommandErrorUsesFallbackDetails(t *testing.T) {
 		t.Errorf("formatted missing CLI error = %q", got)
 	}
 }
+
+func TestLimitedBufferCapsLongOutputAndSignalsTruncation(t *testing.T) {
+	var output limitedBuffer
+	output.limit = 8
+
+	written, err := output.Write([]byte("0123456789abcdef"))
+	if err != nil {
+		t.Fatalf("Write() error = %v", err)
+	}
+	if written != len("0123456789abcdef") {
+		t.Fatalf("Write() = %d, want full input length %d", written, len("0123456789abcdef"))
+	}
+	if got := output.String(); got != "01234567" {
+		t.Fatalf("captured output = %q, want %q", got, "01234567")
+	}
+	if !output.truncated {
+		t.Fatal("long output was not marked as truncated")
+	}
+	if got := MarkOutputTruncated(output.String(), output.limit); got != "01234567\n[output truncated at 8 bytes]" {
+		t.Fatalf("marked output = %q", got)
+	}
+}
+
+func TestCommandOutputLimitIsReportedWithCategory(t *testing.T) {
+	err := &OutputLimitError{StdoutTruncated: true, StdoutLimit: maxCommandOutputBytes}
+	got := FormatCommandError("docker logs", "", err)
+	want := "docker logs: Docker command output exceeded capture limit (stdout at 8 MiB truncated)"
+	if got != want {
+		t.Fatalf("formatted output limit = %q, want %q", got, want)
+	}
+}

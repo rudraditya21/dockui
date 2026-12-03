@@ -4,11 +4,78 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os/exec"
 	"sort"
 	"strings"
 	"time"
 )
+
+const maxCommandOutputBytes = 8 * 1024 * 1024
+const maxCommandErrorBytes = 64 * 1024
+
+type OutputLimitError struct {
+	StdoutTruncated bool
+	StderrTruncated bool
+	StdoutLimit     int
+	StderrLimit     int
+	Cause           error
+}
+
+func (e *OutputLimitError) Error() string {
+	streams := make([]string, 0, 2)
+	if e.StdoutTruncated {
+		streams = append(streams, "stdout at "+formatByteLimit(e.StdoutLimit))
+	}
+	if e.StderrTruncated {
+		streams = append(streams, "stderr at "+formatByteLimit(e.StderrLimit))
+	}
+
+	message := "Docker command output exceeded capture limit (" + strings.Join(streams, " and ") + " truncated)"
+	if e.Cause != nil {
+		return message + ": " + e.Cause.Error()
+	}
+	return message
+}
+
+func formatByteLimit(limit int) string {
+	switch {
+	case limit > 0 && limit%(1024*1024) == 0:
+		return fmt.Sprintf("%d MiB", limit/(1024*1024))
+	case limit > 0 && limit%1024 == 0:
+		return fmt.Sprintf("%d KiB", limit/1024)
+	default:
+		return fmt.Sprintf("%d bytes", limit)
+	}
+}
+
+func (e *OutputLimitError) Unwrap() error {
+	return e.Cause
+}
+
+type limitedBuffer struct {
+	bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (b *limitedBuffer) Write(value []byte) (int, error) {
+	length := len(value)
+	remaining := b.limit - b.Len()
+	if remaining > length {
+		remaining = length
+	}
+	if remaining > 0 {
+		if _, err := b.Buffer.Write(value[:remaining]); err != nil {
+			return 0, err
+		}
+	}
+	if remaining < length {
+		b.truncated = true
+	}
+
+	return length, nil
+}
 
 func UniqueStrings(values []string) []string {
 	if len(values) < 2 {
@@ -72,18 +139,35 @@ func execDockerCommand(dir string, args ...string) (string, string, error) {
 	cmd := exec.Command("docker", args...)
 	cmd.Dir = dir
 
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
+	stdout := limitedBuffer{limit: maxCommandOutputBytes}
+	stderr := limitedBuffer{limit: maxCommandErrorBytes}
 
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
+	if stdout.truncated || stderr.truncated {
+		err = &OutputLimitError{
+			StdoutTruncated: stdout.truncated,
+			StderrTruncated: stderr.truncated,
+			StdoutLimit:     maxCommandOutputBytes,
+			StderrLimit:     maxCommandErrorBytes,
+			Cause:           err,
+		}
+	}
 	return stdout.String(), stderr.String(), err
 }
 
 func FormatCommandError(label, stderr string, err error) string {
 	message := strings.TrimSpace(stderr)
+	var outputLimitErr *OutputLimitError
+	if errors.As(err, &outputLimitErr) {
+		if message == "" {
+			message = outputLimitErr.Error()
+		} else {
+			message += "\n" + outputLimitErr.Error()
+		}
+	}
 	if message == "" {
 		switch {
 		case errors.Is(err, exec.ErrNotFound):
@@ -101,6 +185,16 @@ func FormatCommandError(label, stderr string, err error) string {
 	}
 
 	return label + ": " + message
+}
+
+func MarkOutputTruncated(output string, limit int) string {
+	output = strings.TrimRight(output, "\n")
+	limitLabel := formatByteLimit(limit)
+	if output == "" {
+		return "[output truncated at " + limitLabel + "]"
+	}
+
+	return output + "\n[output truncated at " + limitLabel + "]"
 }
 
 func CommandCategory(args ...string) string {

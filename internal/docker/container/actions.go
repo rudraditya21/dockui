@@ -1,6 +1,7 @@
 package container
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -55,6 +56,10 @@ func (s *Service) RunContainerLogs(container string, options types.ContainerLogs
 
 	stdout, stderr, err := dockershared.RunDocker(args...)
 	if err != nil {
+		var outputLimitErr *dockershared.OutputLimitError
+		if errors.As(err, &outputLimitErr) && outputLimitErr.StdoutTruncated && !outputLimitErr.StderrTruncated && outputLimitErr.Cause == nil {
+			return dockershared.MarkOutputTruncated(stdout, outputLimitErr.StdoutLimit), ""
+		}
 		return "", dockershared.FormatCommandError("docker logs", stderr, err)
 	}
 
@@ -69,6 +74,10 @@ func (s *Service) RunContainerExec(container, command string) (string, string) {
 
 	stdout, stderr, err := dockershared.RunDocker("exec", container, "sh", "-lc", command)
 	if err != nil {
+		var outputLimitErr *dockershared.OutputLimitError
+		if errors.As(err, &outputLimitErr) && outputLimitErr.StdoutTruncated && !outputLimitErr.StderrTruncated && outputLimitErr.Cause == nil {
+			return dockershared.MarkOutputTruncated(stdout, outputLimitErr.StdoutLimit), ""
+		}
 		return "", dockershared.FormatCommandError("docker exec", stderr, err)
 	}
 
