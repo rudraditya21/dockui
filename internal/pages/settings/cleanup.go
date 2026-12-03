@@ -45,16 +45,6 @@ func CleanupItems(snapshot types.Snapshot) []CleanupItem {
 	}
 }
 
-func CleanupTitle(action docker.CleanupAction) string {
-	for _, item := range CleanupItems(types.Snapshot{}) {
-		if item.Action == action {
-			return item.Title
-		}
-	}
-
-	return "Cleanup"
-}
-
 func findCleanupItem(snapshot types.Snapshot, action docker.CleanupAction) (CleanupItem, bool) {
 	for _, item := range CleanupItems(snapshot) {
 		if item.Action == action {

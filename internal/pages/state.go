@@ -17,10 +17,3 @@ type State struct {
 	Networks   networkpage.State
 	Compose    composepage.State
 }
-
-type SystemState = settingspage.State
-type ContainerState = containerpage.State
-type ImageState = imagepage.State
-type VolumeState = volumepage.State
-type NetworkState = networkpage.State
-type ComposeState = composepage.State
