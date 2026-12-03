@@ -14,6 +14,8 @@ type Model struct {
 	Width  int
 	Height int
 
+	snapshotTimerStarted bool
+
 	Navigation navigation.Navigation
 
 	Docker   *docker.Service

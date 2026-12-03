@@ -18,20 +18,8 @@ import (
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(
 		docker.Fetch(m.Docker),
-		docker.Tick(
-			m.Docker,
-			constants.RefreshInterval,
-		),
 		container.FetchContainerStats(m.Docker.Containers()),
-		container.TickContainerStats(
-			m.Docker.Containers(),
-			constants.LiveStatsInterval,
-		),
 		metrics.Fetch(m.Metrics),
-		metrics.Tick(
-			m.Metrics,
-			constants.RefreshInterval,
-		),
 	)
 }
 
@@ -48,7 +36,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, metrics.Tick(
 			m.Metrics,
-			constants.RefreshInterval,
+			constants.MetricsRefreshInterval,
 		)
 
 	case container.ContainerStatsMsg:
@@ -72,11 +60,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clampNetworkState()
 		m.clampComposeState()
 
-		cmds := []tea.Cmd{
-			docker.Tick(
-				m.Docker,
-				constants.RefreshInterval,
-			),
+		cmds := make([]tea.Cmd, 0, 2)
+		if msg.Periodic || !m.snapshotTimerStarted {
+			m.snapshotTimerStarted = true
+			cmds = append(cmds, docker.Tick(m.Docker, constants.SnapshotRefreshInterval))
 		}
 		if cmd := m.followContainerLogsCmd(); cmd != nil {
 			cmds = append(cmds, cmd)

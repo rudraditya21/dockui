@@ -31,14 +31,9 @@ func (s *Service) containers() ([]types.Container, string) {
 	}
 
 	inspectByID, inspectErr := s.inspectContainers(ids)
-	statsByID, statsErr := s.containerStats()
-
-	warnings := make([]string, 0, 2)
+	warnings := make([]string, 0, 1)
 	if inspectErr != "" {
 		warnings = append(warnings, inspectErr)
-	}
-	if statsErr != "" {
-		warnings = append(warnings, statsErr)
 	}
 
 	containers := make([]types.Container, 0, len(rows))
@@ -62,14 +57,6 @@ func (s *Service) containers() ([]types.Container, string) {
 			container.CreatedUnix = inspect.CreatedUnix
 			container.PID = inspect.PID
 			container.Networks = inspect.Networks
-		}
-
-		if stats, ok := statsByID[row.ID]; ok {
-			container.CPU = dockershared.FallbackMetric(stats.CPU, "-")
-			container.Memory = dockershared.FallbackMetric(stats.Memory, "-")
-			container.MemoryPercent = dockershared.FallbackMetric(stats.MemoryPercent, "-")
-			container.DiskIO = dockershared.FallbackMetric(stats.DiskIO, "-")
-			container.NetworkIO = dockershared.FallbackMetric(stats.NetworkIO, "-")
 		}
 
 		containers = append(containers, container)

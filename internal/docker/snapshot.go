@@ -10,6 +10,7 @@ import (
 type SnapshotMsg struct {
 	Snapshot    types.Snapshot
 	RefreshedAt time.Time
+	Periodic    bool
 }
 
 func Fetch(service *Service) tea.Cmd {
@@ -26,6 +27,7 @@ func Tick(service *Service, interval time.Duration) tea.Cmd {
 		return SnapshotMsg{
 			Snapshot:    service.Snapshot(),
 			RefreshedAt: t,
+			Periodic:    true,
 		}
 	})
 }
