@@ -93,9 +93,6 @@ func (s *Service) inspectVolumes(names []string) (map[string]types.VolumeInspect
 		if inspection.UsageData != nil {
 			size = utils.HumanBytes(inspection.UsageData.Size)
 			usageSource = "docker usage data"
-		} else if mountSize := dockershared.DirectorySize(inspection.Mountpoint); mountSize != "" {
-			size = mountSize
-			usageSource = "mountpoint scan"
 		}
 
 		result[inspection.Name] = types.VolumeInspect{
@@ -197,7 +194,7 @@ func (s *Service) RunVolumeInspect(volume string) (types.VolumeDetails, string) 
 		usageSource = "docker usage data"
 	} else if mountSize := dockershared.DirectorySize(inspection.Mountpoint); mountSize != "" {
 		size = mountSize
-		usageSource = "mountpoint scan"
+		usageSource = "estimated by du"
 	}
 
 	attachedByName, attachedErr := s.attachedVolumeContainers()
