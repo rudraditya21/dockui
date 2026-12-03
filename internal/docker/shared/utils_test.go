@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 )
@@ -73,5 +74,67 @@ func TestSortedLabelPairs(t *testing.T) {
 	want := []string{"a=first", "z=last"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("label pairs = %#v, want %#v", got, want)
+	}
+}
+
+func TestRunDockerWithDirUsesReplaceableCommandRunner(t *testing.T) {
+	originalRunner := runDockerCommand
+	t.Cleanup(func() { runDockerCommand = originalRunner })
+
+	var gotDir string
+	var gotArgs []string
+	runDockerCommand = func(dir string, args ...string) (string, string, error) {
+		gotDir = dir
+		gotArgs = append([]string(nil), args...)
+		return "stdout", "stderr", nil
+	}
+
+	stdout, stderr, err := RunDockerWithDir(" /tmp/project ", "compose", "ps", "--format", "json")
+	if err != nil {
+		t.Fatalf("RunDockerWithDir() error = %v", err)
+	}
+	if stdout != "stdout" || stderr != "stderr" {
+		t.Fatalf("RunDockerWithDir() = (%q, %q), want (%q, %q)", stdout, stderr, "stdout", "stderr")
+	}
+	if gotDir != "/tmp/project" {
+		t.Errorf("runner directory = %q, want %q", gotDir, "/tmp/project")
+	}
+	wantArgs := []string{"compose", "ps", "--format", "json"}
+	if !reflect.DeepEqual(gotArgs, wantArgs) {
+		t.Errorf("runner args = %#v, want %#v", gotArgs, wantArgs)
+	}
+}
+
+func TestRunContainerMutationHandlesSuccessAndFailure(t *testing.T) {
+	originalRunner := runDockerCommand
+	t.Cleanup(func() { runDockerCommand = originalRunner })
+
+	var gotArgs []string
+	runDockerCommand = func(_ string, args ...string) (string, string, error) {
+		gotArgs = append([]string(nil), args...)
+		return "  removed api\n", "", nil
+	}
+	output, err := RunContainerMutation("rm", "-f", "api")
+	if err != "" || output != "removed api" {
+		t.Fatalf("successful mutation = (%q, %q), want (%q, empty)", output, err, "removed api")
+	}
+	if want := []string{"rm", "-f", "api"}; !reflect.DeepEqual(gotArgs, want) {
+		t.Fatalf("mutation args = %#v, want %#v", gotArgs, want)
+	}
+
+	runDockerCommand = func(_ string, _ ...string) (string, string, error) {
+		return " \n", "", nil
+	}
+	output, err = RunContainerMutation("rm", "-f", "api")
+	if err != "" || output != "completed" {
+		t.Fatalf("empty successful mutation = (%q, %q), want (%q, empty)", output, err, "completed")
+	}
+
+	runDockerCommand = func(_ string, _ ...string) (string, string, error) {
+		return "", "permission denied", errors.New("exit status 1")
+	}
+	output, err = RunContainerMutation("rm", "-f", "api")
+	if output != "" || err != "permission denied" {
+		t.Fatalf("failed mutation = (%q, %q), want (empty, %q)", output, err, "permission denied")
 	}
 }

@@ -62,8 +62,14 @@ func RunDocker(args ...string) (string, string, error) {
 }
 
 func RunDockerWithDir(dir string, args ...string) (string, string, error) {
+	return runDockerCommand(strings.TrimSpace(dir), args...)
+}
+
+var runDockerCommand = execDockerCommand
+
+func execDockerCommand(dir string, args ...string) (string, string, error) {
 	cmd := exec.Command("docker", args...)
-	cmd.Dir = strings.TrimSpace(dir)
+	cmd.Dir = dir
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
