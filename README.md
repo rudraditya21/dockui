@@ -31,10 +31,18 @@ Docker already has a strong CLI. DockUI exists for the moments where the CLI bec
 
 ## Requirements
 
-- Go `1.26+` if you want to build from source
+- Go `1.26.4` or newer if you want to build from source
 - Docker installed and available on your machine
 - Access to a running Docker daemon
-- Docker Compose v2 available through Docker if you want compose features
+- Docker Compose v2 available through Docker if you want Compose features
+
+## Supported environment
+
+DockUI is a local, interactive terminal application for one person managing a Docker daemon. It uses the Docker CLI and the Docker context selected in your environment; it does not connect to the Docker API directly.
+
+The minimum Docker Engine version has not yet been defined. DockUI expects a Docker CLI and daemon that support the commands and JSON output used by the features you select. Compose features require the Compose v2 CLI plugin. Buildx is optional and is reported as an unavailable feature when it is not installed.
+
+If Docker is not installed, the daemon is unavailable, or the selected context cannot connect, DockUI reports the connection error in the dashboard. Docker-dependent pages and actions need a working daemon. Compose and Buildx features can be unavailable independently of the other Docker pages.
 
 ## Installation
 
@@ -80,7 +88,7 @@ Page-specific actions are shown in the footer inside the app.
 
 ## Project Status
 
-DockUI is usable now, but the project is still early and the interface may continue to evolve as features and workflows are refined.
+DockUI is usable now, but the project is still early. Its interface and workflows may change as the project is completed. Docker Engine version compatibility has not yet been formally tested or published.
 
 ## License
 
